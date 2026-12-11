@@ -1,0 +1,192 @@
+import Ionicons from '@/components/Icon';
+import { router } from 'expo-router';
+import { useMemo } from 'react';
+import { Pressable, SectionList, Text, View } from 'react-native';
+
+import { ScreenTitle } from '@/components/Screen';
+import { Button, Card, EmptyState, SectionTitle } from '@/components/ui';
+import { cuisineLabel, spotEmoji } from '@/domain/catalog';
+import { groupByDay, historyStats, type HistoryEntry } from '@/domain/history';
+import { useHistoryStore } from '@/stores/historyStore';
+import { useSpotsStore } from '@/stores/spotsStore';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
+
+const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+function rejectedLine(e: HistoryEntry): string {
+  if (e.only) return 'Only option';
+  const n = e.rejected.length;
+  const base = n === 0 ? 'First spin' : `${n} ${n === 1 ? 'rejection' : 'rejections'}`;
+  return e.final ? `${base} · Final spin 🔒` : base;
+}
+
+export default function HistoryScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const entries = useHistoryStore((s) => s.entries);
+  const spots = useSpotsStore((s) => s.spots);
+
+  const stats = useMemo(() => historyStats(entries, spots), [entries, spots]);
+  const sections = useMemo(
+    () => groupByDay(entries).map((g) => ({ title: g.day, data: g.entries })),
+    [entries],
+  );
+
+  if (!entries.length) {
+    return (
+      <View style={styles.root}>
+        <ScreenTitle title="History" />
+        <EmptyState
+          emoji="🧾"
+          title="No picks yet"
+          body="Every time you hit “Let’s go” on a spin, it shows up here, along with your streaks and most-picked spots.">
+          <Button title="Go spin" icon="aperture" onPress={() => router.navigate('/')} />
+        </EmptyState>
+      </View>
+    );
+  }
+
+  const statsBlock = (
+    <View style={styles.statsBlock}>
+      <View style={styles.tiles}>
+        <Card style={styles.tile}>
+          <Text style={styles.tileNum}>{stats.total}</Text>
+          <Text style={styles.tileLabel}>{stats.total === 1 ? 'pick' : 'picks'}</Text>
+        </Card>
+        <Card style={styles.tile}>
+          <Text style={styles.tileNum}>{stats.avgRejections.toFixed(1)}</Text>
+          <Text style={styles.tileLabel}>rejections a night</Text>
+        </Card>
+      </View>
+
+      {stats.mostPicked.length ? (
+        <>
+          <SectionTitle>Most picked</SectionTitle>
+          <Card style={styles.statCard}>
+            {stats.mostPicked.map((m, i) => (
+              <View key={m.spotId} style={styles.statRow}>
+                <Text style={styles.rank}>{i + 1}</Text>
+                <Text style={styles.statName} numberOfLines={1}>
+                  {m.name}
+                </Text>
+                <Text style={styles.statValue}>{m.count}×</Text>
+              </View>
+            ))}
+          </Card>
+        </>
+      ) : null}
+
+      {stats.cuisinesThisMonth.length ? (
+        <>
+          <SectionTitle>This month</SectionTitle>
+          <Card style={styles.statCard}>
+            {stats.cuisinesThisMonth.map((c) => (
+              <View key={c.cuisine} style={styles.statRow}>
+                <Text style={styles.statName}>
+                  {spotEmoji({ type: 'cuisine', cuisines: [c.cuisine] })} {cuisineLabel(c.cuisine)}
+                </Text>
+                <Text style={styles.statValue}>{c.count}× this month</Text>
+              </View>
+            ))}
+          </Card>
+        </>
+      ) : null}
+
+      {stats.notInAWhile.length ? (
+        <>
+          <SectionTitle>Haven’t been in a while</SectionTitle>
+          <Card style={styles.statCard}>
+            {stats.notInAWhile.map(({ spot, days }) => (
+              <View key={spot.id} style={styles.statRow}>
+                <Text style={styles.statName} numberOfLines={1}>
+                  {spotEmoji(spot)} {spot.name}
+                </Text>
+                <Text style={styles.statValue}>{days} days</Text>
+              </View>
+            ))}
+          </Card>
+        </>
+      ) : null}
+
+      <SectionTitle>Timeline</SectionTitle>
+    </View>
+  );
+
+  return (
+    <View style={styles.root}>
+      <ScreenTitle title="History" subtitle={`${stats.total} ${stats.total === 1 ? 'decision' : 'decisions'} made`} />
+      <SectionList
+        sections={sections}
+        keyExtractor={(e) => e.id}
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={statsBlock}
+        stickySectionHeadersEnabled={false}
+        renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+        renderItem={({ item }) => (
+          <Pressable
+            onPress={() => router.push({ pathname: '/history/[id]', params: { id: item.id } })}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.spotName}, ${time(item.at)}, ${item.modeLabel}, ${rejectedLine(item)}`}
+            style={({ pressed }) => [styles.entry, pressed && { opacity: 0.85 }]}>
+            <View style={styles.emojiWrap}>
+              <Text style={styles.emoji}>{spotEmoji({ type: item.spotType, cuisines: item.cuisines })}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.entryName} numberOfLines={1}>
+                {item.spotName}
+              </Text>
+              <Text style={styles.entrySub} numberOfLines={1}>
+                {time(item.at)} · {item.modeLabel} · {rejectedLine(item)}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </Pressable>
+        )}
+      />
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  root: { flex: 1, backgroundColor: c.background },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
+  statsBlock: { marginBottom: spacing.xs },
+  tiles: { flexDirection: 'row', gap: spacing.md },
+  tile: { flex: 1, alignItems: 'center', paddingVertical: spacing.lg },
+  tileNum: { fontSize: 30, fontWeight: '800', color: c.primary },
+  tileLabel: { fontSize: 13, color: c.textMuted, fontWeight: '600', marginTop: 2 },
+  statCard: { gap: spacing.md },
+  statRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  rank: { width: 18, fontSize: 15, fontWeight: '800', color: c.primary },
+  statName: { flex: 1, fontSize: 16, color: c.text },
+  statValue: { fontSize: 14, fontWeight: '700', color: c.textMuted },
+  day: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: c.text,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  entry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: c.surface,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  emojiWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: c.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emoji: { fontSize: 22 },
+  entryName: { fontSize: 16, fontWeight: '700', color: c.text },
+  entrySub: { fontSize: 13, color: c.textMuted, marginTop: 2 },
+}));

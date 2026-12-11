@@ -1,0 +1,272 @@
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
+import { useEffect, type ReactNode } from 'react';
+import { Alert, Linking, Platform, ScrollView, Switch, Text, View } from 'react-native';
+
+import { ScreenTitle } from '@/components/Screen';
+import { Button, Card, Chip, ChipRow, Segmented, SectionTitle } from '@/components/ui';
+import { STARTER_HOME_SPOTS } from '@/domain/catalog';
+import type { Units } from '@/domain/geo';
+import { widgetPresetOf } from '@/domain/launch';
+import { haptic } from '@/lib/haptics';
+import { placesAvailable } from '@/lib/places';
+import { useLocationStore } from '@/stores/locationStore';
+import { useHistoryStore } from '@/stores/historyStore';
+import { usePresetsStore } from '@/stores/presetsStore';
+import { useSettingsStore, type SpinLength, type ThemePreference } from '@/stores/settingsStore';
+import { useSpotsStore } from '@/stores/spotsStore';
+import { makeStyles, spacing, useTheme } from '@/theme';
+
+function Row({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.row}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        {hint ? <Text style={styles.rowHint}>{hint}</Text> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+export default function SettingsScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const settings = useSettingsStore();
+  const { spots, addSpots, resetLearning, clearAll } = useSpotsStore();
+  const historyCount = useHistoryStore((s) => s.entries.length);
+  const clearHistory = useHistoryStore((s) => s.clear);
+  const presets = usePresetsStore((s) => s.presets);
+  const presetCount = presets.length;
+  const widgetPreset = widgetPresetOf(presets, settings.widgetPreset);
+  const track = { true: colors.primary, false: colors.border };
+  const location = useLocationStore();
+  const checkLocation = useLocationStore((s) => s.check);
+  useEffect(() => {
+    checkLocation();
+  }, [checkLocation]);
+  const locationHint =
+    location.status === 'granted'
+      ? 'On while using the app. Used for distances and new places nearby, never stored off this phone.'
+      : location.status === 'denied'
+        ? 'Off. Distance filters and new places nearby need it.'
+        : 'Not asked yet. Asked the first time you use distances or new places nearby.';
+
+  return (
+    <View style={styles.root}>
+      <ScreenTitle title="Settings" />
+      <ScrollView contentContainerStyle={styles.content}>
+        <SectionTitle>Appearance</SectionTitle>
+        <Segmented<ThemePreference>
+          options={[
+            { key: 'system', label: 'System' },
+            { key: 'light', label: 'Light' },
+            { key: 'dark', label: 'Dark' },
+          ]}
+          value={settings.theme}
+          onChange={(theme) => settings.set({ theme })}
+        />
+
+        <SectionTitle>The wheel</SectionTitle>
+        <Card style={styles.card}>
+          <Row title="Sound" hint="Ticks while spinning, a ding when it lands">
+            <Switch
+              value={settings.sound}
+              onValueChange={(sound) => settings.set({ sound })}
+              trackColor={track}
+              accessibilityLabel="Sound"
+            />
+          </Row>
+          <Row title="Haptics" hint="Feel every slice go by">
+            <Switch
+              value={settings.haptics}
+              onValueChange={(h) => {
+                settings.set({ haptics: h });
+                haptic.select();
+              }}
+              trackColor={track}
+              accessibilityLabel="Haptics"
+            />
+          </Row>
+          <View style={{ gap: spacing.sm }}>
+            <Text style={styles.rowTitle}>Spin length</Text>
+            <Segmented<SpinLength>
+              options={[
+                { key: 'normal', label: 'Normal' },
+                { key: 'dramatic', label: 'Dramatic' },
+              ]}
+              value={settings.spinLength}
+              onChange={(spinLength) => settings.set({ spinLength })}
+            />
+          </View>
+        </Card>
+
+        <SectionTitle>{'Maps & distance'}</SectionTitle>
+        <Card style={styles.card}>
+          <View style={{ gap: spacing.sm }}>
+            <Text style={styles.rowTitle}>Distance units</Text>
+            <Segmented<Units>
+              options={[
+                { key: 'km', label: 'Kilometers' },
+                { key: 'mi', label: 'Miles' },
+              ]}
+              value={settings.units}
+              onChange={(units) => settings.set({ units })}
+            />
+          </View>
+          {placesAvailable ? (
+            <Row title="Surprise me" hint="Add 1–2 new places nearby to every wheel">
+              <Switch
+                value={settings.surprise}
+                onValueChange={(surprise) => settings.set({ surprise })}
+                trackColor={track}
+                accessibilityLabel="Surprise me"
+              />
+            </Row>
+          ) : null}
+          <View style={{ gap: spacing.sm }}>
+            <Text style={styles.rowTitle}>Location</Text>
+            <Text style={styles.rowHint}>{locationHint}</Text>
+            {location.status === 'granted' ? null : location.status === 'denied' && !location.canAsk ? (
+              <Button
+                title="Open iPhone Settings"
+                variant="secondary"
+                icon="settings-outline"
+                onPress={() => Linking.openSettings()}
+              />
+            ) : (
+              <Button title="Allow location" variant="secondary" icon="navigate-outline" onPress={() => location.locate()} />
+            )}
+          </View>
+        </Card>
+
+        <SectionTitle>Deciding</SectionTitle>
+        <Card style={styles.card}>
+          <Text style={styles.rowHint}>
+            {presetCount} presets. Tap one in the Presets mode on the Spin tab to filter the wheel in one go.
+          </Text>
+          <Button title="Manage presets" variant="secondary" icon="bookmark-outline" onPress={() => router.push('/presets')} />
+        </Card>
+
+        {Platform.OS === 'ios' ? (
+          <>
+            <SectionTitle>{'Siri & widget'}</SectionTitle>
+            <Card style={styles.card}>
+              <View style={{ gap: spacing.sm }}>
+                <Text style={styles.rowTitle}>Usual spin</Text>
+                <Text style={styles.rowHint}>What the widget’s Spin button and “Hey Siri, spin Nomwheel” do.</Text>
+                <ChipRow>
+                  <Chip
+                    label="Quick spin"
+                    emoji="⚡"
+                    selected={!presets.some((p) => p.id === settings.usualSpin)}
+                    onPress={() => settings.set({ usualSpin: 'quick' })}
+                  />
+                  {presets.map((p) => (
+                    <Chip
+                      key={p.id}
+                      label={p.name}
+                      emoji={p.emoji}
+                      selected={settings.usualSpin === p.id}
+                      onPress={() => settings.set({ usualSpin: p.id })}
+                    />
+                  ))}
+                </ChipRow>
+              </View>
+              <View style={{ gap: spacing.sm }}>
+                <Text style={styles.rowTitle}>Widget preset</Text>
+                <Text style={styles.rowHint}>The second button on the medium widget.</Text>
+                <ChipRow>
+                  {presets.map((p) => (
+                    <Chip
+                      key={p.id}
+                      label={p.name}
+                      emoji={p.emoji}
+                      selected={widgetPreset?.id === p.id}
+                      onPress={() => settings.set({ widgetPreset: p.id })}
+                    />
+                  ))}
+                </ChipRow>
+              </View>
+              <Button title="Siri & widget tips" variant="secondary" icon="mic-outline" onPress={() => router.push('/siri')} />
+              <Button title="Show the intro again" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/onboarding')} />
+            </Card>
+          </>
+        ) : null}
+
+        <SectionTitle>Your data</SectionTitle>
+        <Card style={styles.card}>
+          <Text style={styles.rowHint}>
+            {spots.length} spots and {historyCount} past {historyCount === 1 ? 'pick' : 'picks'}, stored only on this
+            phone. Nothing is uploaded anywhere.
+          </Text>
+          <Button
+            title="Add starter home options"
+            variant="secondary"
+            icon="home-outline"
+            onPress={() => {
+              addSpots(STARTER_HOME_SPOTS);
+              haptic.success();
+            }}
+          />
+          <Button
+            title="Reset learned odds"
+            variant="secondary"
+            icon="refresh"
+            onPress={() =>
+              Alert.alert(
+                'Reset learned odds?',
+                'Rejected spots slowly get rarer and picked ones recover. This puts every spot back to an equal slice. Pick counts and History stay.',
+                [
+                { text: 'Cancel', style: 'cancel' },
+                  { text: 'Reset', onPress: resetLearning },
+                ],
+              )
+            }
+          />
+          <Button
+            title="Clear history"
+            variant="danger"
+            icon="time-outline"
+            disabled={historyCount === 0}
+            onPress={() => {
+              haptic.warning();
+              Alert.alert(`Clear all ${historyCount} past picks?`, 'Learned odds stay as they are. This can’t be undone.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Clear history', style: 'destructive', onPress: clearHistory },
+              ]);
+            }}
+          />
+          <Button
+            title="Delete all spots"
+            variant="danger"
+            icon="trash-outline"
+            disabled={spots.length === 0}
+            onPress={() => {
+              haptic.warning();
+              Alert.alert(`Delete all ${spots.length} spots?`, 'This can’t be undone.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Delete all', style: 'destructive', onPress: clearAll },
+              ]);
+            }}
+          />
+        </Card>
+
+        <Text style={styles.footer}>
+          Nomwheel {Constants.expoConfig?.version ?? ''} · made for two 🍽️
+        </Text>
+      </ScrollView>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  root: { flex: 1, backgroundColor: c.background },
+  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
+  card: { gap: spacing.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  rowTitle: { fontSize: 16, fontWeight: '700', color: c.text },
+  rowHint: { fontSize: 13, color: c.textMuted, marginTop: 2, lineHeight: 18 },
+  footer: { textAlign: 'center', color: c.textMuted, fontSize: 13, marginTop: spacing.xxl },
+}));

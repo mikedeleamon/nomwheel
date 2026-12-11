@@ -1,0 +1,617 @@
+import Ionicons from '@/components/Icon';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Alert, Linking, Pressable, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+
+import { Logo } from '@/components/Logo';
+import { ModeBar, type SpinMode } from '@/components/ModeBar';
+import { ScreenTitle } from '@/components/Screen';
+import { Button, Card, Chip, SectionTitle } from '@/components/ui';
+import { sliceColors, Wheel, type SpinFeel, type WheelHandle } from '@/components/Wheel';
+import { STARTER_HOME_SPOTS, spotEmoji } from '@/domain/catalog';
+import {
+  answersFor,
+  answersSummary,
+  candidates,
+  categoryLabel,
+  criteriaLabel,
+  loosenings,
+  nearbyPlan,
+  type SpinCriteria,
+} from '@/domain/filters';
+import { landingAngle, layoutSegments, pickWinner, planSpin, settleDegrees } from '@/domain/wheel';
+import { haptic } from '@/lib/haptics';
+import { retryNearby, useNearbyExtras } from '@/lib/nearby';
+import { ADD_SPOT_ROUTE, isNearbyId, placesAvailable } from '@/lib/places';
+import { sfx } from '@/lib/sound';
+import { useHere, useLocationStore } from '@/stores/locationStore';
+import { usePresetsStore } from '@/stores/presetsStore';
+import { useSessionStore } from '@/stores/sessionStore';
+import { useSettingsStore } from '@/stores/settingsStore';
+import { useSpotsStore } from '@/stores/spotsStore';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
+
+/** Widget / Siri spins: a beat to see the wheel before it goes. */
+const AUTO_SPIN_DELAY_MS = 700;
+/** Pause between the wheel stopping and the result appearing. */
+const REVEAL_DELAY_MS = 500;
+const MIN_TICK_HAPTIC_GAP_MS = 60;
+/** How long "Give it a real flick" stays up after a weak release. */
+const WEAK_FLICK_HINT_MS = 2500;
+/** Wheel speed (deg/s) at which ticks reach full strength. */
+const FULL_TICK_SPEED = 1200;
+
+export default function SpinScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
+  const spinLength = useSettingsStore((s) => s.spinLength);
+  const surprise = useSettingsStore((s) => s.surprise);
+  const setSettings = useSettingsStore((s) => s.set);
+  const here = useHere();
+  const locationStatus = useLocationStore((s) => s.status);
+  const canAskLocation = useLocationStore((s) => s.canAsk);
+
+  const spots = useSpotsStore((s) => s.spots);
+  const addSpots = useSpotsStore((s) => s.addSpots);
+  const presets = usePresetsStore((s) => s.presets);
+
+  const criteria = useSessionStore((s) => s.criteria);
+  const excluded = useSessionStore((s) => s.excluded);
+  const session = useSessionStore((s) => s.session);
+  const setCriteria = useSessionStore((s) => s.setCriteria);
+  const toggleExcluded = useSessionStore((s) => s.toggleExcluded);
+  const sync = useSessionStore((s) => s.sync);
+  const reset = useSessionStore((s) => s.reset);
+  const setResult = useSessionStore((s) => s.setResult);
+  const extras = useSessionStore((s) => s.extras);
+  const nearbyStatus = useSessionStore((s) => s.nearbyStatus);
+  const savedTonight = useSessionStore((s) => s.savedTonight);
+  const autoSpin = useSessionStore((s) => s.autoSpin);
+  const setAutoSpin = useSessionStore((s) => s.setAutoSpin);
+
+  // What can go on the wheel: matching saved spots plus any ✨ new places from Maps.
+  const saved = useMemo(() => candidates(spots, criteria, presets, here), [spots, criteria, presets, here]);
+  const savedCount = saved.filter((sp) => !savedTonight.includes(sp.id)).length;
+  const plan = useMemo(
+    () => (placesAvailable ? nearbyPlan(criteria, presets, { surprise, saved: savedCount }) : null),
+    [criteria, presets, surprise, savedCount],
+  );
+  useNearbyExtras(plan);
+  const pool = useMemo(() => [...saved, ...extras], [saved, extras]);
+  const spotById = useMemo(() => new Map([...spots, ...extras].map((sp) => [sp.id, sp])), [spots, extras]);
+
+  // What's on the wheel after hand-picking.
+  const wheelIds = useMemo(() => {
+    const on = pool.filter((sp) => !excluded.includes(sp.id)).map((sp) => sp.id);
+    return on.length >= 2 ? on : pool.map((sp) => sp.id);
+  }, [pool, excluded]);
+
+  // Keep tonight's wheel in step with the pool (also starts a new one after "Let's go").
+  useEffect(() => {
+    if (wheelIds.length >= 2) sync(wheelIds, (id) => spotById.get(id)?.learnedWeight ?? 1);
+  }, [wheelIds, session, sync, spotById]);
+
+  const segments = useMemo(() => (session ? layoutSegments(session.slices) : []), [session]);
+  const labels = useMemo(
+    () =>
+      segments.map((s) => {
+        const sp = spotById.get(s.spotId);
+        return { spotId: s.spotId, text: sp ? `${isNearbyId(sp.id) ? '✨' : spotEmoji(sp)} ${sp.name}` : '' };
+      }),
+    [segments, spotById],
+  );
+  const swatches = useMemo(() => sliceColors(segments.length, colors.wheel), [segments.length, colors.wheel]);
+
+  const wheelRef = useRef<WheelHandle>(null);
+  const [spinning, setSpinning] = useState(false);
+  const [presetPicker, setPresetPicker] = useState(false);
+  const lastHaptic = useRef(0);
+
+  useEffect(() => {
+    sfx.prepare();
+  }, []);
+
+  // Ticks follow the wheel: loud and crisp while it races, softer as it slows.
+  const onTick = useCallback((speed: number) => {
+    const strength = Math.min(1, speed / FULL_TICK_SPEED);
+    sfx.tick(strength);
+    const now = Date.now();
+    if (now - lastHaptic.current >= MIN_TICK_HAPTIC_GAP_MS) {
+      lastHaptic.current = now;
+      haptic.tick(strength);
+    }
+  }, []);
+
+  const [weakFlick, setWeakFlick] = useState(false);
+  const [wheelHeld, setWheelHeld] = useState(false);
+  const weakFlickTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const onWeakFlick = useCallback(() => {
+    setWeakFlick(true);
+    clearTimeout(weakFlickTimer.current);
+    weakFlickTimer.current = setTimeout(() => setWeakFlick(false), WEAK_FLICK_HINT_MS);
+  }, []);
+  useEffect(() => () => clearTimeout(weakFlickTimer.current), []);
+
+  /** Spin at `velocity` deg/s (signed, + is clockwise) from a flick, or 0 for a standard spin. */
+  const spin = useCallback(
+    async (velocity: number) => {
+      const wheel = wheelRef.current;
+      if (spinning || !wheel || !session || segments.length < 2) return;
+      const feel: SpinFeel = reduceMotion ? 'short' : spinLength;
+      // Fairness: pick the winner first, then plan the slowdown so the wheel stops on it.
+      const winner = pickWinner(segments);
+      const plan = planSpin(wheel.rotation(), landingAngle(winner), velocity, feel);
+      const settle = reduceMotion ? 0 : settleDegrees(winner.sweep);
+      const final = session.finalSpin;
+
+      setSpinning(true);
+      setWeakFlick(false);
+      haptic.light();
+      AccessibilityInfo.announceForAccessibility(final ? 'Final spin. Spinning…' : 'Spinning…');
+      await wheel.spin(plan, settle);
+      sfx.land();
+      haptic.heavy();
+      setTimeout(() => {
+        setResult({ spotId: winner.spotId, final, only: false });
+        setSpinning(false);
+        router.push('/result');
+      }, REVEAL_DELAY_MS);
+    },
+    [spinning, session, segments, reduceMotion, spinLength, setResult],
+  );
+
+  // Widget / Siri asked for a spin: wait for the wheel (and any ✨ places still loading), then spin.
+  const waitingNearby = !!plan && nearbyStatus === 'loading';
+  useEffect(() => {
+    if (!autoSpin || spinning || waitingNearby) return;
+    if (pool.length < 2) {
+      setAutoSpin(false); // Nothing to spin: the screen explains why.
+      return;
+    }
+    if (segments.length < 2) return;
+    const t = setTimeout(() => {
+      setAutoSpin(false);
+      setPresetPicker(false);
+      spin(0);
+    }, AUTO_SPIN_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [autoSpin, spinning, waitingNearby, pool.length, segments.length, spin, setAutoSpin]);
+
+  const pickOnly = () => {
+    haptic.success();
+    setResult({ spotId: pool[0].id, final: true, only: true });
+    router.push('/result');
+  };
+
+  /** Changing how the wheel is built drops tonight's rejections, so check first. */
+  const guard = (action: () => void) => {
+    const n = session?.rejections.length ?? 0;
+    if (!n) return action();
+    haptic.warning();
+    Alert.alert('Start a new wheel?', `Tonight’s ${n} ${n === 1 ? 'rejection' : 'rejections'} will be cleared.`, [
+      { text: 'Keep this wheel', style: 'cancel' },
+      { text: 'New wheel', style: 'destructive', onPress: action },
+    ]);
+  };
+
+  const apply = (next: SpinCriteria) => guard(() => setCriteria(next));
+
+  const onMode = (mode: SpinMode) => {
+    setPresetPicker(mode === 'preset');
+    if (mode === 'quick' && criteria.kind !== 'quick') apply({ kind: 'quick' });
+    if (mode === 'questionnaire') guard(() => router.push('/questionnaire'));
+    if (mode === 'category') guard(() => router.push('/category'));
+  };
+
+  const onToggleSlice = (id: string) => {
+    const isOn = !excluded.includes(id);
+    if (isOn && wheelIds.length <= 2) {
+      haptic.warning();
+      Alert.alert('Keep at least 2 slices', 'The wheel needs a real choice to make.');
+      return;
+    }
+    haptic.select();
+    toggleExcluded(id);
+  };
+
+  const shownMode: SpinMode = presetPicker ? 'preset' : criteria.kind;
+  const answers = answersFor(criteria, presets);
+  const activePreset = criteria.kind === 'preset' ? presets.find((p) => p.id === criteria.presetId) : undefined;
+  const wheelSize = Math.min(width - spacing.lg * 2, 360);
+  const rejected = session?.rejections.length ?? 0;
+  const final = !!session?.finalSpin;
+  const favoriteCount = spots.filter((s) => s.favorite).length;
+
+  // ---- Pieces ----
+
+  const summary = (() => {
+    if (criteria.kind === 'quick') {
+      return { text: `All ${favoriteCount} ${favoriteCount === 1 ? 'favorite' : 'favorites'}`, action: undefined };
+    }
+    if (criteria.kind === 'category') {
+      return {
+        text: `Only ${categoryLabel(criteria.category)} spots`,
+        action: { label: 'Change', onPress: () => guard(() => router.push('/category')) },
+      };
+    }
+    const prefix = activePreset
+      ? `${activePreset.emoji} ${activePreset.name}: `
+      : criteria.kind === 'questionnaire' && criteria.label
+        ? `${criteria.label}: `
+        : '';
+    return {
+      text: prefix + answersSummary(answers!),
+      action: { label: 'Edit', onPress: () => guard(() => router.push('/questionnaire')) },
+    };
+  })();
+
+  const presetRow = shownMode === 'preset' && (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.presetRow}>
+      {presets.map((p) => (
+        <Chip
+          key={p.id}
+          label={p.name}
+          emoji={p.emoji}
+          selected={criteria.kind === 'preset' && criteria.presetId === p.id}
+          onPress={() => apply({ kind: 'preset', presetId: p.id })}
+        />
+      ))}
+      <Chip label="Edit presets" emoji="✏️" selected={false} onPress={() => router.push('/presets')} />
+    </ScrollView>
+  );
+
+  const locationButton =
+    nearbyStatus === 'noLocation' && locationStatus === 'denied' && !canAskLocation ? (
+      <Button title="Turn on location in Settings" variant="secondary" icon="settings-outline" onPress={() => Linking.openSettings()} />
+    ) : (
+      <Button title="Try again" variant="secondary" icon="refresh" onPress={retryNearby} />
+    );
+
+  const surpriseNote = !surprise
+    ? 'Adds 1–2 places nearby you haven’t tried.'
+    : !plan
+      ? 'On. Nothing nearby fits this wheel.'
+      : nearbyStatus === 'loading'
+        ? 'Finding new places nearby…'
+        : nearbyStatus === 'noLocation'
+          ? 'Needs your location.'
+          : nearbyStatus === 'error'
+            ? 'Couldn’t reach Apple Maps.'
+            : nearbyStatus === 'ready' && !extras.length
+              ? 'No new places nearby match.'
+              : 'On. New places nearby join the wheel.';
+
+  const surpriseRow = placesAvailable ? (
+    <View style={styles.surpriseRow}>
+      <Text style={styles.surpriseEmoji}>✨</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.surpriseTitle}>Surprise me</Text>
+        <Text style={styles.surpriseNote}>{surpriseNote}</Text>
+      </View>
+      {surprise && nearbyStatus === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
+      {surprise && (nearbyStatus === 'noLocation' || nearbyStatus === 'error') ? (
+        <Pressable onPress={retryNearby} hitSlop={10} accessibilityRole="button" accessibilityLabel="Try finding new places again">
+          <Ionicons name="refresh" size={20} color={colors.primary} />
+        </Pressable>
+      ) : null}
+      <Switch
+        value={surprise}
+        disabled={spinning}
+        onValueChange={(v) => {
+          haptic.select();
+          setSettings({ surprise: v });
+        }}
+        trackColor={{ true: colors.primary }}
+        accessibilityLabel="Surprise me: add new places nearby"
+      />
+    </View>
+  ) : null;
+
+  const tooFew = () => {
+    const loosen = answers ? loosenings(spots, answers, here) : [];
+    const n = pool.length;
+    const source = answers?.source ?? 'favorites';
+    // §3.2: when filters leave too few, offer to pull in new places nearby.
+    const canAddNearby =
+      placesAvailable && !!answers && (source === 'favorites' || source === 'all') && nearbyStatus !== 'noLocation';
+    const title =
+      criteria.kind === 'quick'
+        ? n === 0
+          ? 'Star at least 2 favorites'
+          : 'Only one favorite'
+        : n === 0
+          ? 'Nothing matches'
+          : 'Only one spot matches';
+    const body =
+      criteria.kind === 'quick'
+        ? n === 0
+          ? 'Every favorite becomes a slice on the wheel. Tap the star on a spot to add it.'
+          : `No contest: it’s ${pool[0].name}. Star another spot to give the wheel a real choice.`
+        : criteria.kind === 'category'
+          ? n === 0
+            ? `You don’t have any ${categoryLabel(criteria.category)} spots saved.`
+            : `${pool[0].name} is your only ${categoryLabel(criteria.category)} spot.`
+          : n === 0
+            ? 'Loosen a filter to put spots back on the wheel.'
+            : `It’s ${pool[0].name}, unless you loosen a filter.`;
+    const nearbyNote =
+      nearbyStatus === 'noLocation'
+        ? 'Turn on location to fill the wheel with new places nearby.'
+        : nearbyStatus === 'error'
+          ? 'Couldn’t reach Apple Maps for new places nearby.'
+          : nearbyStatus === 'ready' && plan
+            ? 'No new places nearby match, either.'
+            : null;
+    return (
+      <Card style={styles.tooFew}>
+        <Text style={styles.tooFewTitle}>{title}</Text>
+        <Text style={styles.tooFewBody}>{body}</Text>
+        {nearbyNote ? <Text style={styles.tooFewBody}>{nearbyNote}</Text> : null}
+        {n === 1 ? <Button title={`Pick ${pool[0].name}`} icon="checkmark" onPress={pickOnly} /> : null}
+        {nearbyStatus === 'noLocation' || nearbyStatus === 'error' ? locationButton : null}
+        {canAddNearby ? (
+          <Button
+            title="Add new places nearby"
+            variant="secondary"
+            icon="navigate-outline"
+            onPress={() => {
+              haptic.select();
+              const label =
+                criteria.kind === 'questionnaire' ? criteria.label : `${criteriaLabel(criteria, presets)} (+ nearby)`;
+              setCriteria({ kind: 'questionnaire', answers: { ...answers, source: 'mix' }, label });
+            }}
+          />
+        ) : null}
+        {loosen.map((l) => (
+          <Button
+            key={l.key}
+            title={`${l.label} (${l.count} spots)`}
+            variant="secondary"
+            icon="options-outline"
+            onPress={() => {
+              haptic.select();
+              // Keep the origin in the label: "Date night (loosened)" in History, not just "Questions".
+              const label =
+                criteria.kind === 'questionnaire'
+                  ? criteria.label
+                  : `${criteriaLabel(criteria, presets)} (loosened)`;
+              setCriteria({ kind: 'questionnaire', answers: l.answers, label });
+            }}
+          />
+        ))}
+        {criteria.kind === 'category' ? (
+          <Button title="Pick another category" variant="secondary" icon="grid-outline" onPress={() => router.push('/category')} />
+        ) : null}
+        {criteria.kind !== 'quick' ? (
+          <Button title="Back to Quick spin" variant="ghost" icon="flash-outline" onPress={() => setCriteria({ kind: 'quick' })} />
+        ) : (
+          <Button title="Go to Spots" variant="ghost" icon="restaurant-outline" onPress={() => router.navigate('/spots')} />
+        )}
+      </Card>
+    );
+  };
+
+  const sliceList = (
+    <>
+      <SectionTitle>On the wheel</SectionTitle>
+      <Card style={styles.sliceList}>
+        {pool.map((sp) => {
+          const i = segments.findIndex((s) => s.spotId === sp.id);
+          const on = i >= 0;
+          const seg = segments[i];
+          const slice = session?.slices[i];
+          return (
+            <Pressable
+              key={sp.id}
+              disabled={spinning}
+              onPress={() => onToggleSlice(sp.id)}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: on, disabled: spinning }}
+              accessibilityLabel={`${sp.name}${on ? `, ${Math.round(seg.share * 100)} percent chance` : ', off tonight'}`}
+              accessibilityHint={on ? 'Takes this slice off the wheel for tonight' : 'Puts this slice back on the wheel'}
+              style={({ pressed }) => [styles.sliceRow, pressed && { opacity: 0.7 }]}>
+              <View
+                style={[
+                  styles.swatch,
+                  on ? { backgroundColor: swatches[i] } : { borderWidth: 2, borderColor: colors.border },
+                ]}
+              />
+              <Text style={[styles.sliceText, !on && styles.sliceOff]} numberOfLines={1}>
+                {isNearbyId(sp.id) ? '✨' : spotEmoji(sp)} {sp.name}
+              </Text>
+              {isNearbyId(sp.id) && !slice?.touched ? <Text style={styles.tagNew}>new</Text> : null}
+              {slice?.touched ? <Text style={styles.tag}>rejected</Text> : null}
+              {on ? (
+                <Text style={styles.share}>{Math.round(seg.share * 100)}%</Text>
+              ) : (
+                <Text style={styles.tag}>off</Text>
+              )}
+              <Ionicons
+                name={on ? 'checkmark-circle' : 'ellipse-outline'}
+                size={22}
+                color={on ? colors.primary : colors.textMuted}
+              />
+            </Pressable>
+          );
+        })}
+      </Card>
+      <Text style={styles.hint}>Tap a spot to switch it off for tonight.</Text>
+    </>
+  );
+
+  // ---- Screen ----
+
+  return (
+    <View style={styles.root}>
+      <ScreenTitle title="Nomwheel" subtitle="Where are we eating?" right={<Logo size={44} />} />
+      {/* iOS scrolls natively even while the wheel holds the touch, so lock it while a finger is on the wheel. */}
+      <ScrollView contentContainerStyle={styles.content} scrollEnabled={!spinning && !wheelHeld}>
+        {spots.length === 0 ? (
+          <View style={styles.hero}>
+            <Logo size={180} />
+            <Text style={styles.heroTitle}>Add a few spots</Text>
+            <Text style={styles.heroBody}>Restaurants, cuisines, or stay-home options. Each one becomes a slice.</Text>
+            <Button title="Add a spot" icon="add" onPress={() => router.push(ADD_SPOT_ROUTE)} style={styles.cta} />
+            <Button
+              title="Add starter home options"
+              variant="secondary"
+              icon="home-outline"
+              onPress={() => {
+                addSpots(STARTER_HOME_SPOTS);
+                haptic.success();
+              }}
+              style={styles.ctaSmall}
+            />
+          </View>
+        ) : (
+          <>
+            <ModeBar value={shownMode} onSelect={onMode} disabled={spinning} />
+            {presetRow}
+            {shownMode === 'preset' && criteria.kind !== 'preset' ? (
+              <Text style={styles.summary}>Pick a preset to build the wheel.</Text>
+            ) : (
+              <View style={styles.summaryRow}>
+                <Text style={styles.summary} numberOfLines={2}>
+                  {summary.text}
+                </Text>
+                {summary.action && !spinning ? (
+                  <Pressable onPress={summary.action.onPress} hitSlop={10} accessibilityRole="button">
+                    <Text style={styles.summaryAction}>{summary.action.label}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            )}
+
+            {surpriseRow}
+
+            {pool.length < 2 && nearbyStatus === 'loading' && plan ? (
+              <Card style={styles.tooFew}>
+                <ActivityIndicator color={colors.primary} />
+                <Text style={[styles.tooFewBody, { textAlign: 'center' }]}>Finding places nearby…</Text>
+              </Card>
+            ) : pool.length < 2 ? (
+              tooFew()
+            ) : (
+              <>
+                <View style={styles.status}>
+                  {final ? (
+                    <View style={styles.finalBanner} accessibilityRole="alert">
+                      <Text style={styles.finalText}>🔒 Final spin. No take-backs.</Text>
+                    </View>
+                  ) : (
+                    <Text style={styles.statusText}>
+                      {segments.length} slices
+                      {extras.length ? ` · ${extras.length} new nearby` : ''}
+                      {rejected ? ` · ${rejected} ${rejected === 1 ? 'rejection' : 'rejections'}` : ''}
+                    </Text>
+                  )}
+                </View>
+
+                {segments.length >= 2 ? (
+                  <View style={styles.wheelWrap}>
+                    <Wheel
+                      ref={wheelRef}
+                      segments={segments}
+                      labels={labels}
+                      size={wheelSize}
+                      disabled={spinning}
+                      onTick={onTick}
+                      onSpinRequest={spin}
+                      onWeakFlick={onWeakFlick}
+                      onHoldChange={setWheelHeld}
+                      accessibilityLabel={`Wheel with ${segments.length} slices: ${labels.map((l) => l.text).join(', ')}`}
+                    />
+                  </View>
+                ) : (
+                  <View style={{ height: wheelSize }} />
+                )}
+
+                <Button
+                  title={spinning ? 'Spinning…' : final ? 'Final spin' : 'Spin'}
+                  icon={final ? 'lock-closed' : 'sync'}
+                  disabled={spinning}
+                  onPress={() => spin(0)}
+                  style={styles.cta}
+                />
+                <Text style={[styles.hint, weakFlick && styles.hintStrong]} accessibilityLiveRegion="polite">
+                  {weakFlick ? 'Give it a real flick! A gentle push doesn’t count.' : 'Tap the wheel, or grab it and flick.'}
+                </Text>
+                {rejected > 0 && !spinning ? (
+                  <Button title="Start over" variant="ghost" icon="refresh" onPress={reset} />
+                ) : null}
+
+                {sliceList}
+              </>
+            )}
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  root: { flex: 1, backgroundColor: c.background },
+  content: { padding: spacing.lg, paddingTop: 0, paddingBottom: spacing.xxl },
+  hero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
+  heroTitle: { fontSize: 22, fontWeight: '800', color: c.text, textAlign: 'center', marginTop: spacing.lg },
+  heroBody: { fontSize: 15, color: c.textMuted, textAlign: 'center', lineHeight: 21, paddingHorizontal: spacing.lg },
+  cta: { marginTop: spacing.md, alignSelf: 'stretch' },
+  ctaSmall: { alignSelf: 'stretch' },
+  presetRow: { gap: spacing.sm, paddingTop: spacing.md },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  summary: { flex: 1, fontSize: 14, color: c.textMuted, fontWeight: '600', marginTop: spacing.md },
+  summaryAction: { fontSize: 15, color: c.primary, fontWeight: '800', marginTop: spacing.md },
+  tooFew: { gap: spacing.sm, marginTop: spacing.lg },
+  tooFewTitle: { fontSize: 20, fontWeight: '800', color: c.text },
+  tooFewBody: { fontSize: 15, color: c.textMuted, lineHeight: 21, marginBottom: spacing.sm },
+  status: { alignItems: 'center', minHeight: 36, justifyContent: 'center', marginTop: spacing.sm },
+  statusText: { fontSize: 14, color: c.textMuted, fontWeight: '600' },
+  finalBanner: {
+    backgroundColor: c.primarySoft,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+  },
+  finalText: { color: c.primary, fontWeight: '800', fontSize: 15 },
+  wheelWrap: { alignItems: 'center', marginVertical: spacing.sm },
+  hint: { fontSize: 13, color: c.textMuted, textAlign: 'center', marginTop: spacing.sm },
+  hintStrong: { color: c.primary, fontWeight: '700' },
+  sliceList: { gap: spacing.md },
+  sliceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 32 },
+  swatch: { width: 14, height: 14, borderRadius: radius.sm / 2 },
+  sliceText: { fontSize: 16, color: c.text, flex: 1 },
+  sliceOff: { color: c.textMuted, textDecorationLine: 'line-through' },
+  tag: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: c.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  tagNew: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: c.primary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  surpriseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: c.surface,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  surpriseEmoji: { fontSize: 22 },
+  surpriseTitle: { fontSize: 16, fontWeight: '700', color: c.text },
+  surpriseNote: { fontSize: 13, color: c.textMuted, marginTop: 2 },
+  share: { fontSize: 15, fontWeight: '700', color: c.textMuted, minWidth: 40, textAlign: 'right' },
+}));
