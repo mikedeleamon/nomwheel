@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { useAppIconLaunchSync } from '@/lib/appIcon';
 import { useSharedSync, useSiriLaunches } from '@/lib/launch';
 import { useLocationStore } from '@/stores/locationStore';
 import { useTheme } from '@/theme';
@@ -11,6 +12,7 @@ export default function RootLayout() {
   const { scheme, colors } = useTheme();
   useSiriLaunches();
   useSharedSync();
+  useAppIconLaunchSync();
 
   // Refresh the position on launch and on return to the app, if location is already allowed.
   // Never prompts: the prompt comes the first time a feature needs it.
@@ -27,7 +29,7 @@ export default function RootLayout() {
     ...base,
     colors: {
       ...base.colors,
-      primary: colors.primary,
+      primary: colors.primaryInk,
       background: colors.background,
       card: colors.surface,
       text: colors.text,
@@ -42,7 +44,7 @@ export default function RootLayout() {
           phone's appearance, not the in-app theme picker. Set it from the app theme explicitly. */}
       <Stack
         screenOptions={{
-          headerTintColor: colors.primary,
+          headerTintColor: colors.primaryInk,
           contentStyle: { backgroundColor: colors.background },
           statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
         }}

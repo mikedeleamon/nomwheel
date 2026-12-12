@@ -17,8 +17,19 @@ struct WidgetState: Decodable {
     let name: String
     let emoji: String
   }
+  /// The app's theme, one color set per appearance ("#RRGGBB"). Missing: the default (Gumball).
+  struct ThemeColors: Decodable {
+    let background, surface, text, textMuted, primary, primaryText, primaryInk, primarySoft, rim, outline: String
+    let wheel: [String]
+  }
+  struct Theme: Decodable {
+    let light: ThemeColors
+    let dark: ThemeColors
+    let line: Double
+  }
   let lastPick: Pick?
   let preset: Preset?
+  var theme: Theme? = nil
 
   /// group.<app bundle id>: the widget's bundle id is <app bundle id>.widget.
   static var appGroup: String {
@@ -63,24 +74,42 @@ struct Provider: TimelineProvider {
 
 // MARK: - Look
 
-/// Mirrors src/theme/index.ts (same WCAG AA text pairs).
+/// The app's theme colors (src/theme/themes.ts), sent with the widget data. The built-in fallback is Gumball.
 
 struct Palette {
-  let background, surface, text, textMuted, primary, primaryText, primarySoft: Color
+  let background, surface, text, textMuted, primary, primaryText, primaryInk, primarySoft, rim, outline: Color
   let wheel: [Color]
+  /// Outline width on buttons; 0 = none.
+  let line: CGFloat
 
-  static func of(_ scheme: ColorScheme) -> Palette {
-    scheme == .dark
+  static func of(_ scheme: ColorScheme, theme: WidgetState.Theme?) -> Palette {
+    let dark = scheme == .dark
+    if let theme {
+      let c = dark ? theme.dark : theme.light
+      let wheel = c.wheel.map { Color(hexString: $0) }
+      return Palette(
+        background: Color(hexString: c.background), surface: Color(hexString: c.surface),
+        text: Color(hexString: c.text), textMuted: Color(hexString: c.textMuted),
+        primary: Color(hexString: c.primary), primaryText: Color(hexString: c.primaryText),
+        primaryInk: Color(hexString: c.primaryInk), primarySoft: Color(hexString: c.primarySoft),
+        rim: Color(hexString: c.rim), outline: Color(hexString: c.outline),
+        wheel: wheel.isEmpty ? [Color(hexString: c.primary)] : wheel, line: CGFloat(theme.line))
+    }
+    return dark
       ? Palette(
-        background: Color(hex: 0x17110E), surface: Color(hex: 0x221A15), text: Color(hex: 0xF8EEE6),
-        textMuted: Color(hex: 0xB3A194), primary: Color(hex: 0xFF6A4D), primaryText: Color(hex: 0x1A0F0A),
-        primarySoft: Color(hex: 0x4A2219),
-        wheel: [0xFF6A4D, 0xFFB840, 0x4CC27E, 0x5A9BF0, 0xB47AD0, 0xF08AAD, 0x2EC4C4, 0xFF9562].map { Color(hex: $0) })
+        background: Color(hex: 0x1A1530), surface: Color(hex: 0x262043), text: Color(hex: 0xF6F2FF),
+        textMuted: Color(hex: 0xBDB4DC), primary: Color(hex: 0xFF7B7B), primaryText: Color(hex: 0x111111),
+        primaryInk: Color(hex: 0xFF9F9F), primarySoft: Color(hex: 0x4A2437), rim: Color(hex: 0xEFEAFF),
+        outline: Color(hex: 0xEFEAFF),
+        wheel: [0xFF6B6B, 0xFFD93D, 0x4ECDC4, 0x6A55E6, 0xFF9FF3, 0x1DD1A1, 0xFF9F43, 0x54A0FF].map { Color(hex: $0) },
+        line: 2.5)
       : Palette(
-        background: Color(hex: 0xFFF8F1), surface: .white, text: Color(hex: 0x2A1A12),
-        textMuted: Color(hex: 0x7D6A5E), primary: Color(hex: 0xC4381F), primaryText: .white,
-        primarySoft: Color(hex: 0xFDEAE5),
-        wheel: [0xE8492F, 0xF4A21B, 0x2E9E5B, 0x3B7DD8, 0x9B59B6, 0xE86A92, 0x14A3A3, 0xF07B3F].map { Color(hex: $0) })
+        background: Color(hex: 0xE8DEFF), surface: .white, text: Color(hex: 0x111111),
+        textMuted: Color(hex: 0x463C5E), primary: Color(hex: 0xFF6B6B), primaryText: Color(hex: 0x111111),
+        primaryInk: Color(hex: 0xA8201A), primarySoft: Color(hex: 0xFFE1E1), rim: Color(hex: 0x111111),
+        outline: Color(hex: 0x111111),
+        wheel: [0xFF6B6B, 0xFFD93D, 0x4ECDC4, 0x6C5CE7, 0xFF9FF3, 0x1DD1A1, 0xFF9F43, 0x54A0FF].map { Color(hex: $0) },
+        line: 2.5)
   }
 }
 
@@ -88,6 +117,11 @@ extension Color {
   init(hex: UInt32) {
     self.init(
       red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+  }
+
+  /// "#RRGGBB"; anything else is black.
+  init(hexString: String) {
+    self.init(hex: UInt32(hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0)
   }
 }
 
@@ -99,7 +133,7 @@ struct LogoView: View {
   var body: some View {
     let unit = size / 220
     ZStack {
-      Circle().fill(palette.primary)
+      Circle().fill(palette.rim)
       ZStack {
         Circle().fill(palette.surface)
         ForEach(0..<8, id: \.self) { i in
@@ -111,7 +145,7 @@ struct LogoView: View {
       }
       .clipShape(Circle())
       .padding(6 * unit)
-      Circle().fill(palette.primary).frame(width: 76 * unit, height: 76 * unit)
+      Circle().fill(palette.rim).frame(width: 76 * unit, height: 76 * unit)
       Circle().fill(palette.surface).frame(width: 68 * unit, height: 68 * unit)
     }
     .frame(width: size, height: size)
@@ -156,6 +190,7 @@ struct SmallView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 7)
         .background(Capsule().fill(palette.primary))
+        .overlay(Capsule().strokeBorder(palette.outline, lineWidth: palette.line))
     }
     .widgetURL(Links.spin)
     .accessibilityElement(children: .ignore)
@@ -224,10 +259,11 @@ struct MediumView: View {
       Text(title).lineLimit(1).minimumScaleFactor(0.75)
     }
     .font(.system(size: 14, weight: .heavy, design: .rounded))
-    .foregroundStyle(filled ? palette.primaryText : palette.primary)
+    .foregroundStyle(filled ? palette.primaryText : palette.primaryInk)
     .frame(maxWidth: .infinity, minHeight: 44)
     .padding(.horizontal, 8)
     .background(Capsule().fill(filled ? palette.primary : palette.primarySoft))
+    .overlay(Capsule().strokeBorder(palette.outline, lineWidth: palette.line))
   }
 }
 
@@ -237,7 +273,7 @@ struct NomwheelWidgetView: View {
   let entry: Entry
 
   var body: some View {
-    let palette = Palette.of(scheme)
+    let palette = Palette.of(scheme, theme: entry.state?.theme)
     Group {
       if family == .systemSmall {
         SmallView(palette: palette)

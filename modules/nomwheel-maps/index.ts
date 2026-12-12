@@ -23,9 +23,23 @@ export interface SearchOptions {
   limit?: number;
 }
 
+export interface SnapshotOptions {
+  latitude: number;
+  longitude: number;
+  /** Points. */
+  width: number;
+  height: number;
+  dark?: boolean;
+  /** Meters shown top to bottom. */
+  span?: number;
+  /** "#RRGGBB". */
+  pinColor?: string;
+}
+
 interface NomwheelMapsNative {
   search(query: string, options: SearchOptions): Promise<MapPlace[]>;
   nearby(query: string | null, options: SearchOptions): Promise<MapPlace[]>;
+  snapshot(options: SnapshotOptions): Promise<string>;
 }
 
 const native = requireOptionalNativeModule<NomwheelMapsNative>('NomwheelMaps');
@@ -38,4 +52,9 @@ export function search(query: string, options: SearchOptions = {}): Promise<MapP
 
 export function nearby(query: string | null, options: SearchOptions): Promise<MapPlace[]> {
   return native ? native.nearby(query, options) : Promise.resolve([]);
+}
+
+/** A static Apple Maps image of a spot with a pin (file URL), or null where MapKit isn't available. */
+export function snapshot(options: SnapshotOptions): Promise<string | null> {
+  return native ? native.snapshot(options) : Promise.resolve(null);
 }

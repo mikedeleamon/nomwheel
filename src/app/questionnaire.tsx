@@ -19,7 +19,7 @@ import { useHere } from '@/stores/locationStore';
 import { usePresetsStore } from '@/stores/presetsStore';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 type StepKey = 'vibe' | 'modes' | 'prices' | 'distance' | 'craving' | 'source';
 
@@ -207,7 +207,7 @@ export default function QuestionnaireScreen() {
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   topBar: {
     flexDirection: 'row',
@@ -220,7 +220,7 @@ const useStyles = makeStyles((c) => ({
   dot: { width: 28, height: 5, borderRadius: 3, backgroundColor: c.border },
   dotOn: { backgroundColor: c.primary },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl },
-  stepNo: { fontSize: 13, fontWeight: '800', color: c.primary, textTransform: 'uppercase', letterSpacing: 1 },
+  stepNo: { fontSize: 13, fontWeight: '800', color: c.primaryInk, textTransform: 'uppercase', letterSpacing: 1 },
   title: { fontSize: 30, fontWeight: '800', color: c.text, letterSpacing: -0.5, marginTop: spacing.xs },
   subtitle: { fontSize: 15, color: c.textMuted, lineHeight: 21, marginTop: spacing.xs },
   body: { marginTop: spacing.xl },
@@ -232,8 +232,7 @@ const useStyles = makeStyles((c) => ({
     gap: spacing.sm,
     borderRadius: radius.lg,
     backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
+    ...outlined(t),
   },
   vibeSelected: { backgroundColor: c.primary, borderColor: c.primary },
   vibeEmoji: { fontSize: 32 },
@@ -242,5 +241,5 @@ const useStyles = makeStyles((c) => ({
   count: { textAlign: 'center', fontSize: 14, fontWeight: '700', color: c.textMuted },
   buttons: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1, paddingHorizontal: spacing.md },
-  done: { textAlign: 'center', fontSize: 15, fontWeight: '700', color: c.primary, paddingVertical: spacing.xs },
+  done: { textAlign: 'center', fontSize: 15, fontWeight: '700', color: c.primaryInk, paddingVertical: spacing.xs },
 }));

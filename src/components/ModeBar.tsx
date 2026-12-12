@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import type { IconName } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
-import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { display, lifted, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 export type SpinMode = 'quick' | 'questionnaire' | 'preset' | 'category';
 
@@ -47,8 +47,8 @@ export function ModeBar({
               selected && styles.tileSelected,
               (pressed || disabled) && { opacity: disabled ? 0.5 : 0.8 },
             ]}>
-            <Ionicons name={m.icon} size={20} color={selected ? colors.primaryText : colors.primary} />
-            <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+            <Ionicons name={m.icon} size={20} color={selected ? colors.primaryText : colors.primaryInk} />
+            <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3}>
               {m.label}
             </Text>
           </Pressable>
@@ -58,7 +58,7 @@ export function ModeBar({
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   bar: { flexDirection: 'row', gap: spacing.sm },
   tile: {
     flex: 1,
@@ -67,10 +67,9 @@ const useStyles = makeStyles((c) => ({
     paddingVertical: spacing.sm + 2,
     borderRadius: radius.md,
     backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
+    ...outlined(t),
   },
-  tileSelected: { backgroundColor: c.primary, borderColor: c.primary },
-  label: { fontSize: 12, fontWeight: '700', color: c.text },
+  tileSelected: { backgroundColor: c.primary, ...(t.shape.line > 0 ? lifted(t, 0.75) : { borderColor: c.primary }) },
+  label: { ...display(t, 12, '700'), color: c.text },
   labelSelected: { color: c.primaryText },
 }));

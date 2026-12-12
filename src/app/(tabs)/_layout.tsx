@@ -1,33 +1,35 @@
-import Ionicons from '@/components/Icon';
-import { Redirect, Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
+import { Redirect } from 'expo-router';
+import { NativeTabs } from 'expo-router/native-tabs';
 
-import type { IconName } from '@/components/ui';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useTheme } from '@/theme';
 
-const icon =
-  (name: IconName, active: IconName) =>
-  function TabIcon({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) {
-    return <Ionicons name={focused ? active : name} color={color as string} size={size} />;
-  };
-
+/**
+ * Native tab bar (UITabBarController). On iOS 26+ it's the floating Liquid Glass bar that shrinks
+ * while you scroll down; on earlier iOS it's the standard bar. Icons are SF Symbols.
+ */
 export default function TabsLayout() {
   const { colors } = useTheme();
   const onboarded = useSettingsStore((s) => s.onboarded);
   if (!onboarded) return <Redirect href="/onboarding" />;
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-      }}>
-      <Tabs.Screen name="index" options={{ title: 'Spin', tabBarIcon: icon('aperture-outline', 'aperture') }} />
-      <Tabs.Screen name="spots" options={{ title: 'Spots', tabBarIcon: icon('restaurant-outline', 'restaurant') }} />
-      <Tabs.Screen name="history" options={{ title: 'History', tabBarIcon: icon('time-outline', 'time') }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('settings-outline', 'settings') }} />
-    </Tabs>
+    <NativeTabs tintColor={colors.primaryInk} minimizeBehavior="onScrollDown">
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Label>Spin</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'arrow.clockwise.circle', selected: 'arrow.clockwise.circle.fill' }} />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="spots">
+        <NativeTabs.Trigger.Label>Spots</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="fork.knife" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="history">
+        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'clock', selected: 'clock.fill' }} />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="settings">
+        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

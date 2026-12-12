@@ -1,22 +1,24 @@
-"""Draw the Nomwheel logo (the 16-spoke wheel) into the app's icon PNGs.
+"""Draw the Nomwheel logo (the 16-spoke wheel) into the app's icon PNGs, one icon set per theme.
 
-Run from the project root:  python3 scripts/make-icons.py
+Run from the project root:  python3 scripts/make-icons.py   (needs node: colors come from
+src/theme/themes.ts via scripts/theme-json.mjs, so the icons always match the app)
 Geometry matches src/components/Logo.tsx: a 220-unit wheel with a 6-unit rim, eight 14-unit
-bars through the centre (16 spokes) and a 76-unit hub with a 4-unit rim. Colors are the dark
-theme palette in src/theme/index.ts.
+bars through the centre (16 spokes) and a 76-unit hub with a 4-unit rim.
+
+Gumball (the default theme) is the primary icon: assets/icon.png, icon-dark.png, icon-tinted.png.
+The other themes go to assets/icons/<themeId>/ and become iOS alternate icons
+(plugins/withAlternateIcons.js); the app switches to the chosen theme's icon.
 """
 
+import json
 import math
+import subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
-BACKGROUND = (0x17, 0x11, 0x0E)
-SURFACE = (0x22, 0x1A, 0x15)
-PRIMARY = (0xFF, 0x6A, 0x4D)
-SPOKES = ["#FF6A4D", "#FFB840", "#4CC27E", "#5A9BF0", "#B47AD0", "#F08AAD", "#2EC4C4", "#FF9562"]
 SPOKE_ALPHA = 0.9  # spokes sit at 90% opacity over the wheel face
 
 UNIT = 220.0  # logo design size
@@ -32,8 +34,10 @@ def blend(fg, bg, a):
     return tuple(round(f * a + b * (1 - a)) for f, b in zip(fg, bg))
 
 
-def draw_wheel(size: int, mono: tuple[int, int, int, int] | None = None) -> Image.Image:
-    """Return a transparent RGBA image of the wheel, `size` px across."""
+def draw_wheel(size: int, mono: tuple[int, int, int, int] | None = None, theme: dict | None = None) -> Image.Image:
+    """Return a transparent RGBA image of the wheel, `size` px across, in the given theme's colors."""
+    theme = theme or {"primary": (255, 255, 255), "surface": (0, 0, 0), "spokes": ["#FFFFFF"] * 8}
+    PRIMARY, SURFACE, SPOKES = theme["primary"], theme["surface"], theme["spokes"]
     big = size * SS
     s = big / UNIT  # px per design unit
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
@@ -57,7 +61,8 @@ def draw_wheel(size: int, mono: tuple[int, int, int, int] | None = None) -> Imag
     sd = ImageDraw.Draw(spokes)
     half_w = 7 * s
     half_len = (UNIT / 2) * s
-    for i, hx in enumerate(SPOKES):
+    for i in range(8):
+        hx = SPOKES[i % len(SPOKES)]
         rgb = blend(hex_rgb(hx), SURFACE, SPOKE_ALPHA)
         ang = math.radians(i * 22.5)
         # Bar axis is vertical at 0 degrees, rotating clockwise.
@@ -96,34 +101,99 @@ def draw_wheel(size: int, mono: tuple[int, int, int, int] | None = None) -> Imag
     return img.resize((size, size), Image.LANCZOS)
 
 
-def on_canvas(canvas: int, wheel: int, bg) -> Image.Image:
-    out = Image.new("RGBA", (canvas, canvas), bg)
-    w = draw_wheel(wheel)
-    off = (canvas - wheel) // 2
-    out.alpha_composite(w, (off, off))
+ROOT = Path(__file__).resolve().parent.parent
+# Themes whose look is dark even in light mode: their light icon uses the dark palette too.
+DARK_ICON = {"nightMarket"}
+
+
+def parse_color(c: str) -> tuple[tuple[int, int, int], float]:
+    """'#RRGGBB' or 'rgba(r,g,b,a)' -> ((r, g, b), alpha)."""
+    c = c.strip()
+    if c.startswith("rgba"):
+        r, g, b, a = (x.strip() for x in c[c.index("(") + 1 : c.index(")")].split(","))
+        return (int(r), int(g), int(b)), float(a)
+    return hex_rgb(c), 1.0
+
+
+def logo_theme(colors: dict) -> dict:
+    """The in-app Logo's colors (src/components/Logo.tsx): rim, surface face, spokes minus the face color."""
+    own = [x for x in (colors.get("logo") or colors["wheel"]) if x.lower() != colors["surface"].lower()]
+    return {
+        "primary": parse_color(colors["rim"])[0],
+        "surface": parse_color(colors["surface"])[0],
+        "spokes": own or colors["wheel"],
+    }
+
+
+def themed_icon(theme: dict, scheme: str, opaque: bool) -> Image.Image:
+    """1024 px icon: the wheel in the theme's colors, with its hard shadow or neon glow.
+    Opaque = the theme's background behind it (light icon); else transparent (iOS dark icon)."""
+    colors = theme[scheme]
+    shape = theme["shape"]
+    wheel = 760
+    bg_rgb = parse_color(colors["background"])[0]
+    out = Image.new("RGBA", (1024, 1024), bg_rgb + (255,) if opaque else (0, 0, 0, 0))
+    shadow_rgb, shadow_a = parse_color(colors["shadow"])
+    off = (1024 - wheel) // 2
+    if shape["glow"]:
+        glow = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+        ImageDraw.Draw(glow).ellipse([off - 10, off - 10, off + wheel + 10, off + wheel + 10], outline=shadow_rgb + (230,), width=44)
+        out.alpha_composite(glow.filter(ImageFilter.GaussianBlur(28)))
+    elif shape["shadow"] > 0:
+        d = round(wheel * 0.045)
+        disc = Image.new("RGBA", (1024 * SS, 1024 * SS), (0, 0, 0, 0))
+        o, w = (off - d // 2 + d) * SS, wheel * SS
+        ImageDraw.Draw(disc).ellipse([o, o, o + w, o + w], fill=shadow_rgb + (round(255 * shadow_a),))
+        out.alpha_composite(disc.resize((1024, 1024), Image.LANCZOS))
+        off -= d // 2  # keep the wheel + shadow pair centred
+    out.alpha_composite(draw_wheel(wheel, theme=logo_theme(colors)), (off, off))
     return out
 
 
+def load_themes() -> list[dict]:
+    raw = subprocess.run(["node", str(ROOT / "scripts" / "theme-json.mjs")], check=True, capture_output=True, text=True)
+    return json.loads(raw.stdout)
+
+
 def main() -> None:
-    # iOS app icon: opaque, dark background, wheel at ~80%.
-    on_canvas(1024, 820, BACKGROUND + (255,)).convert("RGB").save(ASSETS / "icon.png")
-    # iOS 18+ dark icon: wheel on transparent; the system draws its own dark backdrop.
-    on_canvas(1024, 820, (0, 0, 0, 0)).save(ASSETS / "icon-dark.png")
-    # iOS 18+ tinted icon: white rim, spokes and hub on transparent; the system tints it.
+    themes = load_themes()
+    by_id = {t["id"]: t for t in themes}
+    gumball = by_id["gumball"]
+
+    # Tinted icon (iOS 18+): white rim, spokes and hub on transparent; the system tints it. Same for every theme.
     tinted = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    tinted.alpha_composite(draw_wheel(820, mono=(255, 255, 255, 255)), (102, 102))
+    tinted.alpha_composite(draw_wheel(760, mono=(255, 255, 255, 255)), (132, 132))
+
+    # Primary icon: Gumball, the default theme.
+    themed_icon(gumball, "light", True).convert("RGB").save(ASSETS / "icon.png")
+    themed_icon(gumball, "dark", False).save(ASSETS / "icon-dark.png")
     tinted.save(ASSETS / "icon-tinted.png")
-    # Splash image: wheel on transparent.
-    on_canvas(1024, 1024, (0, 0, 0, 0)).save(ASSETS / "splash-icon.png")
-    # Android adaptive icon: keep the wheel inside the 66% safe zone.
-    on_canvas(512, 320, (0, 0, 0, 0)).save(ASSETS / "android-icon-foreground.png")
-    Image.new("RGBA", (512, 512), BACKGROUND + (255,)).save(ASSETS / "android-icon-background.png")
-    mono = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-    mono.alpha_composite(draw_wheel(270, mono=(255, 255, 255, 255)), (81, 81))
-    mono.save(ASSETS / "android-icon-monochrome.png")
-    # Web favicon.
-    on_canvas(48, 46, (0, 0, 0, 0)).save(ASSETS / "favicon.png")
-    print("Wrote icons to", ASSETS)
+
+    # Alternate icons for the other themes.
+    for t in themes:
+        if t["id"] == "gumball":
+            continue
+        d = ASSETS / "icons" / t["id"]
+        d.mkdir(parents=True, exist_ok=True)
+        themed_icon(t, "dark" if t["id"] in DARK_ICON else "light", True).convert("RGB").save(d / "icon.png")
+        themed_icon(t, "dark", False).save(d / "icon-dark.png")
+        tinted.save(d / "icon-tinted.png")
+
+    # Launch screen logos on transparent, Gumball: dark, and light (white face, as in the app).
+    on_canvas(1024, 1024, (0, 0, 0, 0), theme=logo_theme(gumball["dark"])).save(ASSETS / "splash-icon.png")
+    on_canvas(1024, 1024, (0, 0, 0, 0), theme=logo_theme(gumball["light"])).save(ASSETS / "splash-icon-light.png")
+    # Android adaptive icon: keep the wheel inside the 66% safe zone, on the Gumball background.
+    on_canvas(512, 320, (0, 0, 0, 0), theme=logo_theme(gumball["light"])).save(ASSETS / "android-icon-foreground.png")
+    Image.new("RGB", (512, 512), parse_color(gumball["light"]["background"])[0]).save(ASSETS / "android-icon-background.png")
+    print(f"Wrote icons to {ASSETS} ({len(themes)} themes)")
+
+
+def on_canvas(canvas: int, wheel: int, bg, theme: dict | None = None) -> Image.Image:
+    out = Image.new("RGBA", (canvas, canvas), bg)
+    w = draw_wheel(wheel, theme=theme)
+    off = (canvas - wheel) // 2
+    out.alpha_composite(w, (off, off))
+    return out
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Button } from '@/components/ui';
 import { answersSummary } from '@/domain/filters';
 import { usePresetsStore } from '@/stores/presetsStore';
-import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 /** Manage mood presets (§3.3): edit the built-ins or add your own. */
 export default function PresetsScreen() {
@@ -47,7 +47,7 @@ export default function PresetsScreen() {
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   content: { padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xxl },
   lead: { fontSize: 15, color: c.textMuted, lineHeight: 21, marginBottom: spacing.sm },
@@ -58,8 +58,7 @@ const useStyles = makeStyles((c) => ({
     padding: spacing.md,
     borderRadius: radius.lg,
     backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
+    ...outlined(t),
   },
   emojiWrap: {
     width: 44,

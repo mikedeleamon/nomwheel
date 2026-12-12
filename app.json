@@ -75,13 +75,13 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
+          "image": "./assets/splash-icon-light.png",
           "imageWidth": 140,
           "resizeMode": "contain",
-          "backgroundColor": "#FFF8F1",
+          "backgroundColor": "#E8DEFF",
           "dark": {
             "image": "./assets/splash-icon.png",
-            "backgroundColor": "#17110E"
+            "backgroundColor": "#1A1530"
           }
         }
       ],
@@ -89,7 +89,13 @@
         "expo-font",
         {
           "fonts": [
-            "./node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf"
+            "./node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf",
+            "./assets/fonts/BricolageGrotesque-ExtraBold.ttf",
+            "./assets/fonts/BowlbyOneSC-Regular.ttf",
+            "./assets/fonts/Unbounded-Bold.ttf",
+            "./assets/fonts/BagelFatOne-Regular.ttf",
+            "./assets/fonts/TitanOne-Regular.ttf",
+            "./assets/fonts/Fredoka-Bold.ttf"
           ]
         }
       ],
@@ -112,7 +118,8 @@
         }
       ],
       "@bacons/apple-targets",
-      "./plugins/withAppIntents"
+      "./plugins/withAppIntents",
+      "./plugins/withAlternateIcons"
     ],
     "scheme": "nomwheel",
     "experiments": {

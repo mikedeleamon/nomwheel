@@ -101,7 +101,7 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.pill,
     overflow: 'hidden',
     backgroundColor: c.primarySoft,
-    color: c.primary,
+    color: c.primaryInk,
     fontWeight: '800',
     textAlign: 'center',
     lineHeight: 26,

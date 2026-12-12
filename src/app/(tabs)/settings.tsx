@@ -5,9 +5,11 @@ import { Alert, Linking, Platform, ScrollView, Switch, Text, View } from 'react-
 
 import { ScreenTitle } from '@/components/Screen';
 import { Button, Card, Chip, ChipRow, Segmented, SectionTitle } from '@/components/ui';
+import { ThemePicker } from '@/components/ThemePicker';
 import { STARTER_HOME_SPOTS } from '@/domain/catalog';
 import type { Units } from '@/domain/geo';
 import { widgetPresetOf } from '@/domain/launch';
+import { useAppIconOnLeave } from '@/lib/appIcon';
 import { haptic } from '@/lib/haptics';
 import { placesAvailable } from '@/lib/places';
 import { useLocationStore } from '@/stores/locationStore';
@@ -34,6 +36,7 @@ export default function SettingsScreen() {
   const styles = useStyles();
   const { colors } = useTheme();
   const settings = useSettingsStore();
+  useAppIconOnLeave();
   const { spots, addSpots, resetLearning, clearAll } = useSpotsStore();
   const historyCount = useHistoryStore((s) => s.entries.length);
   const clearHistory = useHistoryStore((s) => s.clear);
@@ -56,7 +59,13 @@ export default function SettingsScreen() {
   return (
     <View style={styles.root}>
       <ScreenTitle title="Settings" />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
+        <SectionTitle>Theme</SectionTitle>
+        <ThemePicker value={settings.look} onChange={(look) => settings.set({ look })} />
+        {Platform.OS === 'ios' ? (
+          <Text style={[styles.rowHint, { marginTop: spacing.sm }]}>The app icon switches to match when you leave Settings.</Text>
+        ) : null}
+
         <SectionTitle>Appearance</SectionTitle>
         <Segmented<ThemePreference>
           options={[

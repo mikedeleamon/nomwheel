@@ -9,7 +9,7 @@ import { cuisineLabel, spotEmoji } from '@/domain/catalog';
 import { groupByDay, historyStats, type HistoryEntry } from '@/domain/history';
 import { useHistoryStore } from '@/stores/historyStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -116,6 +116,7 @@ export default function HistoryScreen() {
     <View style={styles.root}>
       <ScreenTitle title="History" subtitle={`${stats.total} ${stats.total === 1 ? 'decision' : 'decisions'} made`} />
       <SectionList
+        contentInsetAdjustmentBehavior="automatic"
         sections={sections}
         keyExtractor={(e) => e.id}
         contentContainerStyle={styles.list}
@@ -148,17 +149,17 @@ export default function HistoryScreen() {
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   statsBlock: { marginBottom: spacing.xs },
   tiles: { flexDirection: 'row', gap: spacing.md },
   tile: { flex: 1, alignItems: 'center', paddingVertical: spacing.lg },
-  tileNum: { fontSize: 30, fontWeight: '800', color: c.primary },
+  tileNum: { fontSize: 30, fontWeight: '800', color: c.primaryInk },
   tileLabel: { fontSize: 13, color: c.textMuted, fontWeight: '600', marginTop: 2 },
   statCard: { gap: spacing.md },
   statRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  rank: { width: 18, fontSize: 15, fontWeight: '800', color: c.primary },
+  rank: { width: 18, fontSize: 15, fontWeight: '800', color: c.primaryInk },
   statName: { flex: 1, fontSize: 16, color: c.text },
   statValue: { fontSize: 14, fontWeight: '700', color: c.textMuted },
   day: {
@@ -175,8 +176,7 @@ const useStyles = makeStyles((c) => ({
     padding: spacing.md,
     borderRadius: radius.lg,
     backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
+    ...outlined(t),
   },
   emojiWrap: {
     width: 44,

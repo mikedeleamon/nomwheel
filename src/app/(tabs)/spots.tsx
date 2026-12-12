@@ -105,6 +105,7 @@ export default function SpotsScreen() {
         </EmptyState>
       ) : (
         <FlatList
+          contentInsetAdjustmentBehavior="automatic"
           data={visible}
           keyExtractor={(s) => s.id}
           keyboardDismissMode="on-drag"

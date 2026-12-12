@@ -12,7 +12,7 @@ import { nearbyPlaces, placeToInput, searchPlaces, type MapPlace } from '@/lib/p
 import { useLocationStore } from '@/stores/locationStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 const DEBOUNCE_MS = 350;
 const NEARBY_RADIUS_M = 1500;
@@ -110,7 +110,7 @@ export default function SpotSearchScreen() {
       />
       {status !== 'granted' && status !== 'denied' && !here ? (
         <Pressable onPress={() => locate()} style={styles.nearMe} accessibilityRole="button">
-          <Ionicons name="navigate-outline" size={18} color={colors.primary} />
+          <Ionicons name="navigate-outline" size={18} color={colors.primaryInk} />
           <Text style={styles.link}>Show places near me</Text>
         </Pressable>
       ) : null}
@@ -123,7 +123,7 @@ export default function SpotSearchScreen() {
       ) : null}
       <View style={styles.sectionRow}>
         <Text style={styles.section}>{query.trim().length >= 2 ? 'Results' : here ? 'Near you' : ''}</Text>
-        {loading ? <ActivityIndicator color={colors.primary} /> : null}
+        {loading ? <ActivityIndicator color={colors.primaryInk} /> : null}
       </View>
     </View>
   );
@@ -152,7 +152,7 @@ export default function SpotSearchScreen() {
       }
       ListFooterComponent={
         <Pressable onPress={manual} style={styles.manual} accessibilityRole="button">
-          <Ionicons name="create-outline" size={18} color={colors.primary} />
+          <Ionicons name="create-outline" size={18} color={colors.primaryInk} />
           <Text style={styles.link}>
             {query.trim() ? `Add “${query.trim()}” by hand` : 'Add by hand (home options, cuisines…)'}
           </Text>
@@ -191,13 +191,13 @@ export default function SpotSearchScreen() {
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl },
   header: { gap: spacing.md, marginBottom: spacing.sm },
   nearMe: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
   note: { fontSize: 13, color: c.textMuted, lineHeight: 18 },
-  link: { fontSize: 15, color: c.primary, fontWeight: '700' },
+  link: { fontSize: 15, color: c.primaryInk, fontWeight: '700' },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 22 },
   section: { fontSize: 13, fontWeight: '700', color: c.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
   empty: { fontSize: 15, color: c.textMuted, textAlign: 'center', paddingVertical: spacing.xl, lineHeight: 21 },
@@ -216,8 +216,7 @@ const useStyles = makeStyles((c) => ({
     padding: spacing.md,
     borderRadius: radius.lg,
     backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
+    ...outlined(t),
   },
   emojiWrap: {
     width: 40,

@@ -1,9 +1,13 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Confetti } from '@/components/Confetti';
 import Ionicons from '@/components/Icon';
+import { MapPreview } from '@/components/MapPreview';
+import { ResultBackdrop, Starburst } from '@/components/ThemeDecor';
 import { Button, Card, type IconName } from '@/components/ui';
 import { cuisineLabel, MODES, priceLabel, SPOT_TYPES, spotEmoji } from '@/domain/catalog';
 import { formatDistance, spotDistance } from '@/domain/geo';
@@ -14,7 +18,7 @@ import { isNearbyId } from '@/lib/places';
 import { useHere } from '@/stores/locationStore';
 import { useSessionStore, useWheelSpot } from '@/stores/sessionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { display, lifted, makeStyles, radius, spacing, useTheme } from '@/theme';
 
 /** The reveal after a spin: accept it, or reject it and spin again (unless it was the Final Spin). */
 export default function ResultScreen() {
@@ -36,6 +40,10 @@ export default function ResultScreen() {
   const [savedNew, setSavedNew] = useState(false);
   const here = useHere();
   const units = useSettingsStore((s) => s.units);
+  const reduceMotion = useReducedMotion();
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const badgeRef = useRef<ComponentRef<typeof View>>(null);
+  const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
 
   const name = spot?.name;
   useEffect(() => {
@@ -79,6 +87,14 @@ export default function ResultScreen() {
     : result.final
       ? '🔒 Final spin. No take-backs.'
       : 'The wheel has spoken';
+  const showMap = spot.type === 'place' && spot.lat != null && spot.lng != null;
+  // Without a map, a bigger badge and a line of encouragement fill the space.
+  const nudge =
+    spot.type === 'home'
+      ? 'A night in. Get comfy.'
+      : spot.type === 'cuisine'
+        ? `Any good ${spot.cuisines.map(cuisineLabel).join(' or ') || spot.name} place will do.`
+        : undefined;
   const meta = [
     SPOT_TYPES.find((t) => t.key === spot.type)?.label,
     spot.cuisines.map(cuisineLabel).join(', ') || undefined,
@@ -91,6 +107,11 @@ export default function ResultScreen() {
     setSnapshot(spot);
     accept();
     setAccepted(true);
+    // Confetti from behind the badge (skipped with Reduce Motion).
+    const root = rootRef.current;
+    if (!reduceMotion && root) {
+      badgeRef.current?.measureLayout(root, (x, y, w, h) => setBurst({ x: x + w / 2, y: y + h / 2 }));
+    }
   };
 
   const onReject = () => {
@@ -100,13 +121,19 @@ export default function ResultScreen() {
   };
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.lg }]}>
+    <View
+      ref={rootRef}
+      style={[styles.root, { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.lg }]}>
+      <ResultBackdrop />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={[styles.kicker, result.final && !result.only && styles.kickerFinal]}>
           {accepted ? 'Decision made' : kicker}
         </Text>
-        <View style={styles.badge}>
-          <Text style={styles.badgeEmoji}>{accepted ? '🎉' : spotEmoji(spot)}</Text>
+        <View style={styles.badgeWrap}>
+          <Starburst size={(showMap ? 132 : 168) + 64} />
+          <View ref={badgeRef} style={[styles.badge, !showMap && styles.badgeLarge]}>
+            <Text style={[styles.badgeEmoji, !showMap && styles.badgeEmojiLarge]}>{accepted ? '🎉' : spotEmoji(spot)}</Text>
+          </View>
         </View>
         <Text style={styles.name} accessibilityRole="header">
           {accepted ? `Enjoy ${spot.name}!` : spot.name}
@@ -116,6 +143,18 @@ export default function ResultScreen() {
           <Text style={styles.meta}>
             {[meters != null ? `${formatDistance(meters, units)} away` : null, spot.address].filter(Boolean).join('  ·  ')}
           </Text>
+        ) : null}
+        {showMap ? (
+          <View style={styles.map}>
+            <MapPreview
+              latitude={spot.lat!}
+              longitude={spot.lng!}
+              label={spot.name}
+              onPress={() => void openDirections(spot)}
+            />
+          </View>
+        ) : nudge && !accepted ? (
+          <Text style={styles.nudge}>{nudge}</Text>
         ) : null}
         {surprise && !savedNew ? (
           <View style={styles.surprise}>
@@ -147,7 +186,7 @@ export default function ResultScreen() {
                 accessibilityLabel={`${a.label}, ${spot.name}`}
                 style={({ pressed }) => [styles.action, pressed && { opacity: 0.7 }]}>
                 <View style={styles.actionIcon}>
-                  <Ionicons name={a.icon} size={22} color={colors.primary} />
+                  <Ionicons name={a.icon} size={22} color={colors.primaryInk} />
                 </View>
                 <Text style={styles.actionLabel}>{a.label}</Text>
               </Pressable>
@@ -172,14 +211,15 @@ export default function ResultScreen() {
           </Text>
         ) : null}
       </View>
+      {burst ? <Confetti origin={burst} colors={colors.logo ?? colors.wheel} /> : null}
     </View>
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   center: { alignItems: 'center', justifyContent: 'center', gap: spacing.lg, padding: spacing.xl },
-  content: { alignItems: 'center', paddingHorizontal: spacing.xl, gap: spacing.md },
+  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.xl, gap: spacing.md },
   kicker: {
     fontSize: 14,
     fontWeight: '800',
@@ -188,20 +228,25 @@ const useStyles = makeStyles((c) => ({
     letterSpacing: 1,
     textAlign: 'center',
   },
-  kickerFinal: { color: c.primary },
+  kickerFinal: { color: c.primaryInk },
+  badgeWrap: { alignItems: 'center', justifyContent: 'center', marginVertical: spacing.lg },
   badge: {
     width: 132,
     height: 132,
     borderRadius: 66,
-    backgroundColor: c.primarySoft,
-    borderWidth: 4,
-    borderColor: c.primary,
+    backgroundColor: t.shape.line > 0 ? c.surface : c.primarySoft,
+    borderWidth: Math.max(4, t.shape.line + 1),
+    borderColor: t.shape.line > 0 ? c.outline : c.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: spacing.lg,
+    ...lifted(t, 1.4),
   },
   badgeEmoji: { fontSize: 64 },
-  name: { fontSize: 34, fontWeight: '800', color: c.text, textAlign: 'center', letterSpacing: -0.5 },
+  badgeLarge: { width: 168, height: 168, borderRadius: 84 },
+  badgeEmojiLarge: { fontSize: 84 },
+  map: { marginTop: spacing.md },
+  nudge: { fontSize: 17, fontWeight: '600', color: c.text, textAlign: 'center', marginTop: spacing.sm },
+  name: { ...display(t, 34), color: c.text, textAlign: 'center', letterSpacing: t.type.display ? 0 : -0.5 },
   meta: { fontSize: 16, color: c.textMuted, textAlign: 'center', lineHeight: 22 },
   notes: { alignSelf: 'stretch', marginTop: spacing.lg, gap: spacing.xs },
   notesLabel: { fontSize: 13, fontWeight: '700', color: c.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -210,7 +255,7 @@ const useStyles = makeStyles((c) => ({
   footnote: { fontSize: 13, color: c.textMuted, textAlign: 'center' },
   wide: { alignSelf: 'stretch' },
   surprise: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
-  surpriseText: { fontSize: 14, fontWeight: '700', color: c.primary },
+  surpriseText: { fontSize: 14, fontWeight: '700', color: c.primaryInk },
   savedNote: { fontSize: 15, fontWeight: '700', color: c.success, textAlign: 'center' },
   actionRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.lg, marginBottom: spacing.md },
   action: { alignItems: 'center', gap: spacing.xs, minWidth: 64 },

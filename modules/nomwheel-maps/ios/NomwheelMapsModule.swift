@@ -11,6 +11,20 @@ struct SearchOptions: Record {
   @Field var limit: Int = 25
 }
 
+/// A static map of one spot, for the result screen.
+struct SnapshotOptions: Record {
+  @Field var latitude: Double = 0
+  @Field var longitude: Double = 0
+  /// Points.
+  @Field var width: Double = 320
+  @Field var height: Double = 170
+  @Field var dark: Bool = false
+  /// Meters shown top to bottom.
+  @Field var span: Double = 700
+  /// Pin color, "#RRGGBB".
+  @Field var pinColor: String = "#C4381F"
+}
+
 /// Apple MapKit place search (free, on-device API, no key). See docs/PRODUCT_SPEC.md §3.1 and §5.
 public class NomwheelMapsModule: Module {
   public func definition() -> ModuleDefinition {
@@ -38,7 +52,74 @@ public class NomwheelMapsModule: Module {
         requireRegion: true
       )
     }
+
+    /// A MapKit snapshot of a spot with a pin, saved as a PNG in Caches; returns its file URL.
+    AsyncFunction("snapshot") { (options: SnapshotOptions) -> String in
+      try await MapSnapshot.run(options)
+    }
   }
+}
+
+enum MapSnapshot {
+  static let scale: CGFloat = 3
+
+  @MainActor
+  static func run(_ o: SnapshotOptions) async throws -> String {
+    let name = String(
+      format: "nomwheel-map-%.5f_%.5f_%.0fx%.0f_%.0f_%@_%@.png",
+      o.latitude, o.longitude, o.width, o.height, o.span, o.dark ? "d" : "l",
+      o.pinColor.replacingOccurrences(of: "#", with: ""))
+    let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
+    if FileManager.default.fileExists(atPath: url.path) { return url.absoluteString }
+
+    let center = CLLocationCoordinate2D(latitude: o.latitude, longitude: o.longitude)
+    let size = CGSize(width: o.width, height: o.height)
+    let options = MKMapSnapshotter.Options()
+    options.region = MKCoordinateRegion(
+      center: center, latitudinalMeters: o.span, longitudinalMeters: o.span * o.width / max(o.height, 1))
+    options.size = size
+    options.pointOfInterestFilter = .excludingAll
+    let style: UIUserInterfaceStyle = o.dark ? .dark : .light
+    if #available(iOS 17.0, *) {
+      options.traitCollection = UITraitCollection { traits in
+        traits.userInterfaceStyle = style
+        traits.displayScale = scale
+      }
+    } else {
+      options.traitCollection = UITraitCollection(traitsFrom: [
+        UITraitCollection(userInterfaceStyle: style), UITraitCollection(displayScale: scale),
+      ])
+    }
+
+    let shot = try await MKMapSnapshotter(options: options).start()
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = scale
+    let pin = color(o.pinColor)
+    let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+      shot.image.draw(at: .zero)
+      let p = shot.point(for: center)
+      let r: CGFloat = 9
+      let dot = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
+      UIColor.black.withAlphaComponent(0.25).setFill()
+      UIBezierPath(ovalIn: dot.insetBy(dx: -4, dy: -4).offsetBy(dx: 0, dy: 1.5)).fill()
+      UIColor.white.setFill()
+      UIBezierPath(ovalIn: dot.insetBy(dx: -3.5, dy: -3.5)).fill()
+      pin.setFill()
+      UIBezierPath(ovalIn: dot).fill()
+    }
+    guard let data = image.pngData() else { throw SnapshotError() }
+    try data.write(to: url, options: .atomic)
+    return url.absoluteString
+  }
+
+  static func color(_ hex: String) -> UIColor {
+    let v = UInt32(hex.replacingOccurrences(of: "#", with: ""), radix: 16) ?? 0xC4381F
+    return UIColor(
+      red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+      blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+  }
+
+  struct SnapshotError: Error {}
 }
 
 enum MapSearch {

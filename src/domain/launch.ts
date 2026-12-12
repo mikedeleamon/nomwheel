@@ -64,14 +64,43 @@ export function widgetPresetOf(presets: Preset[], id: string | undefined): Prese
   return presets.find((p) => p.id === id) ?? presets[0];
 }
 
+/** The theme's colors for one appearance, as the widget draws with them ("#RRGGBB"). */
+export interface WidgetColors {
+  background: string;
+  surface: string;
+  text: string;
+  textMuted: string;
+  primary: string;
+  primaryText: string;
+  primaryInk: string;
+  primarySoft: string;
+  rim: string;
+  outline: string;
+  /** Logo spoke colors. */
+  wheel: string[];
+}
+
+export interface WidgetTheme {
+  light: WidgetColors;
+  dark: WidgetColors;
+  /** Outline width on buttons (0 = none). */
+  line: number;
+}
+
 /** What the widget shows (read by targets/widget/NomwheelWidget.swift as WidgetState). */
 export interface WidgetPayload {
   lastPick: { name: string; emoji: string; at: number } | null;
   preset: { id: string; name: string; emoji: string } | null;
+  theme?: WidgetTheme;
 }
 
-export function widgetPayload(last: HistoryEntry | undefined, preset: Preset | undefined): WidgetPayload {
+export function widgetPayload(
+  last: HistoryEntry | undefined,
+  preset: Preset | undefined,
+  theme?: WidgetTheme,
+): WidgetPayload {
   return {
+    ...(theme ? { theme } : null),
     lastPick: last
       ? {
           name: last.spotName,

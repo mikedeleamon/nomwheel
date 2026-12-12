@@ -13,9 +13,12 @@ import {
   widgetPayload,
   widgetPresetOf,
   type LaunchRequest,
+  type WidgetColors,
+  type WidgetTheme,
 } from '@/domain/launch';
 import { haptic } from '@/lib/haptics';
 import { useHistoryStore } from '@/stores/historyStore';
+import { themeById, type Colors, type ThemeDef } from '@/theme/themes';
 import { usePresetsStore } from '@/stores/presetsStore';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -81,16 +84,38 @@ export function useSiriLaunches() {
   }, []);
 }
 
-/** Keep the widget (last pick + preset button) and Siri's preset names up to date. */
+function widgetColors(c: Colors): WidgetColors {
+  return {
+    background: c.background,
+    surface: c.surface,
+    text: c.text,
+    textMuted: c.textMuted,
+    primary: c.primary,
+    primaryText: c.primaryText,
+    primaryInk: c.primaryInk,
+    primarySoft: c.primarySoft,
+    rim: c.rim,
+    outline: c.outline,
+    wheel: (c.logo ?? c.wheel).filter((x) => x.toLowerCase() !== c.surface.toLowerCase()),
+  };
+}
+
+function widgetTheme(def: ThemeDef): WidgetTheme {
+  return { light: widgetColors(def.light), dark: widgetColors(def.dark), line: def.shape.line };
+}
+
+/** Keep the widget (last pick + preset button, in the app's theme) and Siri's preset names up to date. */
 export function useSharedSync() {
   const last = useHistoryStore((s) => s.entries[0]);
   const presets = usePresetsStore((s) => s.presets);
   const widgetPreset = useSettingsStore((s) => s.widgetPreset);
+  const look = useSettingsStore((s) => s.look);
 
   useEffect(() => {
     // The native side skips the write (and the widget reload) when nothing changed.
-    Shared.setWidgetState(JSON.stringify(widgetPayload(last, widgetPresetOf(presets, widgetPreset))));
-  }, [last, presets, widgetPreset]);
+    const theme = widgetTheme(themeById(look));
+    Shared.setWidgetState(JSON.stringify(widgetPayload(last, widgetPresetOf(presets, widgetPreset), theme)));
+  }, [last, presets, widgetPreset, look]);
 
   useEffect(() => {
     Shared.setPresets(JSON.stringify(siriPresets(presets)));

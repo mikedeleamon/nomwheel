@@ -18,7 +18,7 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import type { Mode, Price } from '@/domain/types';
 import { haptic } from '@/lib/haptics';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 type Patch = (patch: Partial<QuestionnaireAnswers>) => void;
 
@@ -183,7 +183,7 @@ export function CravingField({ answers, onChange }: { answers: QuestionnaireAnsw
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   hint: { fontSize: 14, color: c.textMuted, lineHeight: 20 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tri: {
@@ -194,8 +194,7 @@ const useStyles = makeStyles((c) => ({
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
     backgroundColor: c.surface,
-    borderWidth: 1.5,
-    borderColor: c.border,
+    ...outlined(t),
   },
   triText: { fontSize: 14, fontWeight: '600', color: c.text },
 }));

@@ -4,12 +4,16 @@ import { persist } from 'zustand/middleware';
 import { defaultUnits, type Units } from '@/domain/geo';
 import type { UsualSpin } from '@/domain/launch';
 import { persistStorage } from '@/lib/storage';
+import { DEFAULT_THEME, type ThemeId } from '@/theme/themes';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type SpinLength = 'normal' | 'dramatic';
 
 interface SettingsState {
+  /** Appearance: light, dark, or follow the phone. */
   theme: ThemePreference;
+  /** Which look (Settings › Theme). */
+  look: ThemeId;
   sound: boolean;
   haptics: boolean;
   spinLength: SpinLength;
@@ -29,6 +33,7 @@ export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
       theme: 'system',
+      look: DEFAULT_THEME,
       sound: true,
       haptics: true,
       spinLength: 'dramatic',

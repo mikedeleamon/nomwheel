@@ -3,66 +3,78 @@ import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewS
 
 import { useSettingsStore } from '@/stores/settingsStore';
 
-// Warm, appetizing palette: tomato primary, saffron accent, creamy neutrals.
-// Text pairs meet WCAG AA (4.5:1): primary on background/surface/primarySoft, primaryText on primary.
-// The wheel colors are decorative; slice labels pick black or white per slice (Wheel.tsx).
-const light = {
-  background: '#FFF8F1',
-  surface: '#FFFFFF',
-  surfaceAlt: '#F6EDE3',
-  text: '#2A1A12',
-  textMuted: '#7D6A5E',
-  border: '#EADCCF',
-  primary: '#C4381F',
-  primaryText: '#FFFFFF',
-  primarySoft: '#FDEAE5',
-  accent: '#F4A21B',
-  success: '#2E9E5B',
-  danger: '#D2372B',
-  star: '#F4A21B',
-  wheel: ['#E8492F', '#F4A21B', '#2E9E5B', '#3B7DD8', '#9B59B6', '#E86A92', '#14A3A3', '#F07B3F'],
-};
+import { themeById, type Colors, type Shape, type ThemeDef, type Typography } from './themes';
 
-export type Colors = typeof light;
-
-const dark: Colors = {
-  background: '#17110E',
-  surface: '#221A15',
-  surfaceAlt: '#2D231D',
-  text: '#F8EEE6',
-  textMuted: '#B3A194',
-  border: '#3A2E26',
-  primary: '#FF6A4D',
-  // Dark text on coral: white on #FF6A4D is only 2.8:1.
-  primaryText: '#1A0F0A',
-  primarySoft: '#4A2219',
-  accent: '#FFB840',
-  success: '#4CC27E',
-  danger: '#FF5E50',
-  star: '#FFB840',
-  wheel: ['#FF6A4D', '#FFB840', '#4CC27E', '#5A9BF0', '#B47AD0', '#F08AAD', '#2EC4C4', '#FF9562'],
-};
+export { DEFAULT_THEME, THEMES, themeById } from './themes';
+export type { Colors, Decor, Shape, ThemeDef, ThemeId, Typography } from './themes';
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 8, md: 12, lg: 18, xl: 28, pill: 999 } as const;
 
-export function useTheme() {
+export interface Theme {
+  scheme: 'light' | 'dark';
+  colors: Colors;
+  def: ThemeDef;
+  shape: Shape;
+  type: Typography;
+}
+
+export function resolveTheme(def: ThemeDef, scheme: 'light' | 'dark'): Theme {
+  return { scheme, colors: scheme === 'dark' ? def.dark : def.light, def, shape: def.shape, type: def.type };
+}
+
+/** The active theme (Settings › Theme) in the active appearance (Settings › Appearance). */
+export function useTheme(): Theme {
   const system = useColorScheme();
   const pref = useSettingsStore((s) => s.theme);
+  const look = useSettingsStore((s) => s.look);
   const scheme: 'light' | 'dark' = pref === 'system' ? (system === 'dark' ? 'dark' : 'light') : pref;
-  return { scheme, colors: scheme === 'dark' ? dark : light };
+  return useMemo(() => resolveTheme(themeById(look), scheme), [look, scheme]);
+}
+
+// ---------- Style helpers (use inside makeStyles factories) ----------
+
+/** Border for cards, buttons and chips: the theme's bold outline, or a quiet hairline. */
+export function outlined(t: Theme): ViewStyle {
+  return t.shape.line > 0
+    ? { borderWidth: t.shape.line, borderColor: t.colors.outline }
+    : { borderWidth: 1, borderColor: t.colors.border };
+}
+
+/** The theme's lift: a hard offset shadow, a neon glow, or nothing. `scale` shrinks it for small things. */
+export function lifted(t: Theme, scale = 1): ViewStyle {
+  if (t.shape.glow) {
+    return { shadowColor: t.colors.shadow, shadowOpacity: 0.5, shadowRadius: 10 * scale, shadowOffset: { width: 0, height: 0 } };
+  }
+  if (t.shape.shadow > 0) {
+    const d = Math.max(1, Math.round(t.shape.shadow * scale));
+    return { shadowColor: t.colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: d, height: d } };
+  }
+  return {};
+}
+
+/**
+ * Display text in the theme's font (titles, buttons, tiles). Custom fonts carry their own weight, so
+ * `weight` only applies to the system font.
+ */
+export function display(t: Theme, size: number, weight: TextStyle['fontWeight'] = '800'): TextStyle {
+  return {
+    fontSize: Math.round(size * t.type.scale),
+    ...(t.type.display ? { fontFamily: t.type.display } : { fontWeight: weight }),
+    ...(t.type.uppercase ? { textTransform: 'uppercase' } : null),
+  };
 }
 
 /**
  * Define themed styles once, outside the component:
- *   const useStyles = makeStyles((c) => ({ root: { backgroundColor: c.background } }));
+ *   const useStyles = makeStyles((c, t) => ({ root: { backgroundColor: c.background, ...outlined(t) } }));
  *   const styles = useStyles();
  */
 type NamedStyles = Record<string, ViewStyle | TextStyle | ImageStyle>;
 
-export function makeStyles<const T extends NamedStyles>(factory: (c: Colors) => T) {
+export function makeStyles<const T extends NamedStyles>(factory: (c: Colors, t: Theme) => T) {
   return function useStyles(): T {
-    const { colors } = useTheme();
-    return useMemo(() => StyleSheet.create(factory(colors)) as T, [colors]);
+    const theme = useTheme();
+    return useMemo(() => StyleSheet.create(factory(theme.colors, theme)) as T, [theme]);
   };
 }

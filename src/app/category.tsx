@@ -9,7 +9,7 @@ import { haptic } from "@/lib/haptics";
 import { placesAvailable } from "@/lib/places";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useSpotsStore } from "@/stores/spotsStore";
-import { makeStyles, radius, spacing } from "@/theme";
+import { makeStyles, outlined, radius, spacing } from "@/theme";
 
 /** She Picks, Wheel Picks (§3.4): choose a category, the wheel holds every saved spot in it. */
 export default function CategoryScreen() {
@@ -101,7 +101,7 @@ export default function CategoryScreen() {
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl },
   lead: {
@@ -119,8 +119,7 @@ const useStyles = makeStyles((c) => ({
     gap: 4,
     borderRadius: radius.lg,
     backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
+    ...outlined(t),
     padding: spacing.sm,
   },
   tileSelected: {

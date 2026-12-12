@@ -8,6 +8,7 @@ import { Logo } from '@/components/Logo';
 import { ModeBar, type SpinMode } from '@/components/ModeBar';
 import { ScreenTitle } from '@/components/Screen';
 import { Button, Card, Chip, SectionTitle } from '@/components/ui';
+import { Tape } from '@/components/ThemeDecor';
 import { sliceColors, Wheel, type SpinFeel, type WheelHandle } from '@/components/Wheel';
 import { STARTER_HOME_SPOTS, spotEmoji } from '@/domain/catalog';
 import {
@@ -30,12 +31,14 @@ import { usePresetsStore } from '@/stores/presetsStore';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 /** Widget / Siri spins: a beat to see the wheel before it goes. */
 const AUTO_SPIN_DELAY_MS = 700;
-/** Pause between the wheel stopping and the result appearing. */
-const REVEAL_DELAY_MS = 500;
+/** Pause between the wheel stopping and the result appearing: the winning slice is spotlit meanwhile. */
+const REVEAL_DELAY_MS = 950;
+/** Clear the spotlight once the result sheet covers the wheel. */
+const CLEAR_REVEAL_MS = 700;
 const MIN_TICK_HAPTIC_GAP_MS = 60;
 /** How long "Give it a real flick" stays up after a weak release. */
 const WEAK_FLICK_HINT_MS = 2500;
@@ -154,10 +157,12 @@ export default function SpinScreen() {
       await wheel.spin(plan, settle);
       sfx.land();
       haptic.heavy();
+      wheel.reveal(winner.spotId);
       setTimeout(() => {
         setResult({ spotId: winner.spotId, final, only: false });
         setSpinning(false);
         router.push('/result');
+        setTimeout(() => wheelRef.current?.reveal(null), CLEAR_REVEAL_MS);
       }, REVEAL_DELAY_MS);
     },
     [spinning, session, segments, reduceMotion, spinLength, setResult],
@@ -291,10 +296,10 @@ export default function SpinScreen() {
         <Text style={styles.surpriseTitle}>Surprise me</Text>
         <Text style={styles.surpriseNote}>{surpriseNote}</Text>
       </View>
-      {surprise && nearbyStatus === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
+      {surprise && nearbyStatus === 'loading' ? <ActivityIndicator color={colors.primaryInk} /> : null}
       {surprise && (nearbyStatus === 'noLocation' || nearbyStatus === 'error') ? (
         <Pressable onPress={retryNearby} hitSlop={10} accessibilityRole="button" accessibilityLabel="Try finding new places again">
-          <Ionicons name="refresh" size={20} color={colors.primary} />
+          <Ionicons name="refresh" size={20} color={colors.primaryInk} />
         </Pressable>
       ) : null}
       <Switch
@@ -432,7 +437,7 @@ export default function SpinScreen() {
               <Ionicons
                 name={on ? 'checkmark-circle' : 'ellipse-outline'}
                 size={22}
-                color={on ? colors.primary : colors.textMuted}
+                color={on ? colors.primaryInk : colors.textMuted}
               />
             </Pressable>
           );
@@ -448,7 +453,10 @@ export default function SpinScreen() {
     <View style={styles.root}>
       <ScreenTitle title="Nomwheel" subtitle="Where are we eating?" right={<Logo size={44} />} />
       {/* iOS scrolls natively even while the wheel holds the touch, so lock it while a finger is on the wheel. */}
-      <ScrollView contentContainerStyle={styles.content} scrollEnabled={!spinning && !wheelHeld}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic"
+        scrollEnabled={!spinning && !wheelHeld}>
         {spots.length === 0 ? (
           <View style={styles.hero}>
             <Logo size={180} />
@@ -489,7 +497,7 @@ export default function SpinScreen() {
 
             {pool.length < 2 && nearbyStatus === 'loading' && plan ? (
               <Card style={styles.tooFew}>
-                <ActivityIndicator color={colors.primary} />
+                <ActivityIndicator color={colors.primaryInk} />
                 <Text style={[styles.tooFewBody, { textAlign: 'center' }]}>Finding places nearby…</Text>
               </Card>
             ) : pool.length < 2 ? (
@@ -524,6 +532,8 @@ export default function SpinScreen() {
                       onHoldChange={setWheelHeld}
                       accessibilityLabel={`Wheel with ${segments.length} slices: ${labels.map((l) => l.text).join(', ')}`}
                     />
+                    <Tape style={{ top: 44, left: wheelSize * 0.02, transform: [{ rotate: '-40deg' }] }} />
+                    <Tape style={{ bottom: 18, right: wheelSize * 0.02, transform: [{ rotate: '-40deg' }] }} />
                   </View>
                 ) : (
                   <View style={{ height: wheelSize }} />
@@ -553,7 +563,7 @@ export default function SpinScreen() {
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   content: { padding: spacing.lg, paddingTop: 0, paddingBottom: spacing.xxl },
   hero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
@@ -564,7 +574,7 @@ const useStyles = makeStyles((c) => ({
   presetRow: { gap: spacing.sm, paddingTop: spacing.md },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   summary: { flex: 1, fontSize: 14, color: c.textMuted, fontWeight: '600', marginTop: spacing.md },
-  summaryAction: { fontSize: 15, color: c.primary, fontWeight: '800', marginTop: spacing.md },
+  summaryAction: { fontSize: 15, color: c.primaryInk, fontWeight: '800', marginTop: spacing.md },
   tooFew: { gap: spacing.sm, marginTop: spacing.lg },
   tooFewTitle: { fontSize: 20, fontWeight: '800', color: c.text },
   tooFewBody: { fontSize: 15, color: c.textMuted, lineHeight: 21, marginBottom: spacing.sm },
@@ -576,10 +586,10 @@ const useStyles = makeStyles((c) => ({
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
   },
-  finalText: { color: c.primary, fontWeight: '800', fontSize: 15 },
+  finalText: { color: c.primaryInk, fontWeight: '800', fontSize: 15 },
   wheelWrap: { alignItems: 'center', marginVertical: spacing.sm },
   hint: { fontSize: 13, color: c.textMuted, textAlign: 'center', marginTop: spacing.sm },
-  hintStrong: { color: c.primary, fontWeight: '700' },
+  hintStrong: { color: c.primaryInk, fontWeight: '700' },
   sliceList: { gap: spacing.md },
   sliceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 32 },
   swatch: { width: 14, height: 14, borderRadius: radius.sm / 2 },
@@ -595,7 +605,7 @@ const useStyles = makeStyles((c) => ({
   tagNew: {
     fontSize: 12,
     fontWeight: '800',
-    color: c.primary,
+    color: c.primaryInk,
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
@@ -607,8 +617,7 @@ const useStyles = makeStyles((c) => ({
     padding: spacing.md,
     borderRadius: radius.lg,
     backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
+    ...outlined(t),
   },
   surpriseEmoji: { fontSize: 22 },
   surpriseTitle: { fontSize: 16, fontWeight: '700', color: c.text },

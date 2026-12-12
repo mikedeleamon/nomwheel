@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import Foundation
+import UIKit
 import WidgetKit
 
 /// Keys shared with the widget (targets/widget) and the Siri intents (plugins/ios/NomwheelIntents.swift).
@@ -59,6 +60,22 @@ public class NomwheelSharedModule: Module {
       defaults.removeObject(forKey: SharedKeys.launchRequest)
       return json
     }
+
+    /// The alternate app icon in use ("AppIcon-Diner"), or nil for the primary one.
+    AsyncFunction("getAppIcon") { () -> String? in
+      UIApplication.shared.alternateIconName
+    }.runOnQueue(.main)
+
+    /// Switch the home screen icon (nil = primary). iOS shows its own "icon changed" alert.
+    /// Resolves false when alternate icons aren't supported or the switch failed.
+    AsyncFunction("setAppIcon") { (name: String?, promise: Promise) in
+      let app = UIApplication.shared
+      guard app.supportsAlternateIcons else { return promise.resolve(false) }
+      if app.alternateIconName == name { return promise.resolve(true) }
+      app.setAlternateIconName(name) { error in
+        promise.resolve(error == nil)
+      }
+    }.runOnQueue(.main)
 
     OnStartObserving {
       self.observer = NotificationCenter.default.addObserver(

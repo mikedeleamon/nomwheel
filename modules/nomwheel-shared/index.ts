@@ -7,6 +7,8 @@ interface NomwheelSharedNative {
   setWidgetState(json: string): void;
   setPresets(json: string): void;
   takeLaunchRequest(): string | null;
+  getAppIcon(): Promise<string | null>;
+  setAppIcon(name: string | null): Promise<boolean>;
   addListener(event: 'onLaunchRequest', listener: () => void): EventSubscription;
 }
 
@@ -30,4 +32,14 @@ export function takeLaunchRequest(): string | null {
 /** Siri / Shortcuts asked for a spin while the app is running. Call takeLaunchRequest() to read it. */
 export function onLaunchRequest(listener: () => void): EventSubscription | null {
   return native ? native.addListener('onLaunchRequest', listener) : null;
+}
+
+/** The alternate home screen icon in use, or null for the primary one (or off iOS). */
+export async function getAppIcon(): Promise<string | null> {
+  return native ? native.getAppIcon() : null;
+}
+
+/** Switch the home screen icon (null = primary). False when unsupported or it failed. */
+export async function setAppIcon(name: string | null): Promise<boolean> {
+  return native ? native.setAppIcon(name) : false;
 }

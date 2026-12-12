@@ -12,7 +12,7 @@ import { ADD_SPOT_ROUTE, placesAvailable } from '@/lib/places';
 import { useLocationStore } from '@/stores/locationStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 type Step = 'welcome' | 'spots' | 'location' | 'siri';
 
@@ -89,7 +89,7 @@ function Feature({ icon, title, body }: { icon: IconName; title: string; body: s
   return (
     <View style={styles.feature}>
       <View style={styles.featureIcon}>
-        <Ionicons name={icon} size={22} color={colors.primary} />
+        <Ionicons name={icon} size={22} color={colors.primaryInk} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.featureTitle}>{title}</Text>
@@ -106,7 +106,7 @@ function Hero({ icon, children }: { icon?: IconName; children?: ReactNode }) {
     <View style={styles.hero}>
       {children ?? (
         <View style={styles.heroIcon}>
-          <Ionicons name={icon!} size={48} color={colors.primary} />
+          <Ionicons name={icon!} size={48} color={colors.primaryInk} />
         </View>
       )}
     </View>
@@ -272,7 +272,7 @@ function Siri() {
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background, paddingHorizontal: spacing.lg },
   topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: spacing.sm },
   topButton: { paddingHorizontal: spacing.sm, minHeight: 36 },
@@ -311,8 +311,7 @@ const useStyles = makeStyles((c) => ({
     padding: spacing.md,
     borderRadius: radius.md,
     backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
+    ...outlined(t),
   },
   statusReady: { borderColor: c.success },
   statusText: { flex: 1, fontSize: 15, fontWeight: '600', color: c.text },
@@ -332,8 +331,7 @@ const useStyles = makeStyles((c) => ({
     fontWeight: '700',
     color: c.text,
     backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
+    ...outlined(t),
     borderRadius: radius.md,
     padding: spacing.md,
     overflow: 'hidden',

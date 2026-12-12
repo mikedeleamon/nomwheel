@@ -36,8 +36,13 @@ const BARS = Array.from({ length: 8 }, (_, i) => barPath(i * 22.5));
  * Same geometry as the app icon (scripts/make-icons.py).
  */
 export function Logo({ size = 40 }: { size?: number }) {
-  const { colors } = useTheme();
+  const { colors, def, scheme } = useTheme();
   const scale = size / UNIT;
+  // Spokes in the theme's slice colors, minus any that vanish against the face.
+  const spokes = useMemo(() => {
+    const own = (colors.logo ?? colors.wheel).filter((x) => x.toLowerCase() !== colors.surface.toLowerCase());
+    return own.length ? own : colors.wheel;
+  }, [colors]);
   const c = UNIT / 2;
   const face = useMemo(() => {
     const r = c - RIM;
@@ -45,16 +50,17 @@ export function Logo({ size = 40 }: { size?: number }) {
   }, [c]);
 
   return (
-    <Canvas style={{ width: size, height: size }} accessibilityLabel="Nomwheel logo" accessibilityRole="image">
+    // Keyed by theme: a canvas whose colors change while its tab is hidden can keep the old drawing.
+    <Canvas key={`${def.id}-${scheme}`} style={{ width: size, height: size }} accessibilityLabel="Nomwheel logo" accessibilityRole="image">
       <Group transform={[{ scale }]}>
-        <Circle cx={c} cy={c} r={c} color={colors.primary} />
+        <Circle cx={c} cy={c} r={c} color={colors.rim} />
         <Circle cx={c} cy={c} r={c - RIM} color={colors.surface} />
         <Group clip={face}>
           {BARS.map((d, i) => (
-            <Path key={d} path={d} color={colors.wheel[i % colors.wheel.length]} opacity={0.9} />
+            <Path key={d} path={d} color={spokes[i % spokes.length]} opacity={0.9} />
           ))}
         </Group>
-        <Circle cx={c} cy={c} r={HUB_R} color={colors.primary} />
+        <Circle cx={c} cy={c} r={HUB_R} color={colors.rim} />
         <Circle cx={c} cy={c} r={HUB_R - HUB_RIM} color={colors.surface} />
       </Group>
     </Canvas>

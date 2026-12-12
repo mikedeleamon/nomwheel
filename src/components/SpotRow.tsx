@@ -7,7 +7,7 @@ import type { Spot } from '@/domain/types';
 import { haptic } from '@/lib/haptics';
 import { useHere } from '@/stores/locationStore';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 export function spotSubtitle(spot: Spot): string {
   const parts: string[] = [];
@@ -70,7 +70,7 @@ export function SpotRow({
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -78,8 +78,7 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.surface,
     borderRadius: radius.lg,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: c.border,
+    ...outlined(t),
   },
   emojiWrap: {
     width: 44,

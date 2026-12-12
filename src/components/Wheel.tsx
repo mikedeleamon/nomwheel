@@ -1,5 +1,5 @@
-import { Canvas, Circle, Path } from '@shopify/react-native-skia';
-import { useImperativeHandle, useMemo, useRef, type ComponentRef, type Ref } from 'react';
+import { BlurMask, Canvas, Circle, Path } from '@shopify/react-native-skia';
+import { useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, Text, View, type GestureResponderEvent } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -7,6 +7,7 @@ import Animated, {
   ReduceMotion,
   useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useFrameCallback,
   useReducedMotion,
   useSharedValue,
@@ -18,7 +19,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { FLICK, type Segment, type SpinPlan } from '@/domain/wheel';
-import { useTheme } from '@/theme';
+import { display, lifted, useTheme } from '@/theme';
 
 export type { SpinFeel } from '@/domain/wheel';
 
@@ -27,6 +28,8 @@ export interface WheelHandle {
   rotation: () => number;
   /** Run a planned spin, overshooting by `settle` degrees and rocking back. Resolves when it stops. */
   spin: (plan: SpinPlan, settle: number) => Promise<void>;
+  /** Spotlight the winning slice (others dim, its outline pulses); null clears it. */
+  reveal: (spotId: string | null) => void;
 }
 
 export interface WheelLabel {
@@ -34,7 +37,6 @@ export interface WheelLabel {
   text: string;
 }
 
-const RIM = 6;
 /** Releases are measured over the last stretch of the drag; a finger held still this long has no flick. */
 const FLICK_WINDOW_MS = 100;
 /** A coasting wheel loses speed by this factor per millisecond (Reanimated's withDecay). */
@@ -43,6 +45,8 @@ const COAST_DECELERATION = 0.995;
 const NUDGE_SPEED = 60;
 /** Rock back from the overshoot at the end of a spin. */
 const SETTLE_MS = 380;
+/** How much the losing slices dim when the winner is revealed. */
+const REVEAL_DIM = 0.6;
 const POINTER_W = 32;
 const POINTER_H = 38;
 
@@ -64,14 +68,14 @@ export function sliceColors(n: number, palette: string[]): string[] {
 }
 
 /** Dark or light label text, whichever reads better on the slice color. */
-function labelColor(hex: string): string {
+function autoLabelColor(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
     const s = v / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   });
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return lum > 0.35 ? '#2A1A12' : '#FFFFFF';
+  return lum > 0.35 ? '#111111' : '#FFFFFF';
 }
 
 function slicePath(c: number, r: number, start: number, sweep: number): string {
@@ -121,7 +125,10 @@ export function Wheel({
   onHoldChange?: (held: boolean) => void;
   accessibilityLabel: string;
 }) {
-  const { colors } = useTheme();
+  const theme = useTheme();
+  const { colors } = theme;
+  // Remount the canvases on a theme change: Skia may not repaint one whose props changed while its tab was hidden.
+  const themeKey = `${theme.def.id}-${theme.scheme}`;
   const reduceMotion = useReducedMotion();
   const rotation = useSharedValue(0);
   /** 1 while the wheel is being dragged, coasting or spinning: slice edges tick only then. */
@@ -131,13 +138,44 @@ export function Wheel({
   const lastRotation = useSharedValue(0);
   /** Pointer deflection in degrees, pivoting at its top. */
   const pointer = useSharedValue(0);
+  /** Reveal: 0 = normal, 1 = losers dimmed. `glow` pulses the winner's outline. */
+  const dim = useSharedValue(0);
+  const glow = useSharedValue(0);
+  const [revealId, setRevealId] = useState<string | null>(null);
   const c = size / 2;
-  const r = c - RIM / 2;
+  const { shape, type } = theme;
+  const rim = shape.rimWidth;
+  // Leave room for the hard shadow (or glow) inside `size`.
+  const pad = shape.glow ? 8 : shape.shadow;
+  const r = c - rim / 2 - pad;
+
+  const clearReveal = () => {
+    cancelAnimation(dim);
+    cancelAnimation(glow);
+    dim.value = 0;
+    glow.value = 0;
+    setRevealId(null);
+  };
 
   useImperativeHandle(ref, () => ({
     rotation: () => rotation.value,
+    reveal: (spotId) => {
+      if (!spotId) return clearReveal();
+      setRevealId(spotId);
+      dim.value = withTiming(1, { duration: 220 });
+      glow.value = reduceMotion
+        ? 1
+        : withSequence(
+            withTiming(1, { duration: 160 }),
+            withTiming(0.35, { duration: 180 }),
+            withTiming(1, { duration: 160 }),
+            withTiming(0.35, { duration: 180 }),
+            withTiming(1, { duration: 200 }),
+          );
+    },
     spin: (plan, settle) =>
       new Promise<void>((resolve) => {
+        clearReveal();
         cancelAnimation(rotation);
         active.value = 1;
         const done = (finished?: boolean) => {
@@ -200,9 +238,21 @@ export function Wheel({
 
   const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${rotation.value}deg` }] }));
   const pointerStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${pointer.value}deg` }] }));
+  const dimOpacity = useDerivedValue(() => dim.value * REVEAL_DIM);
+  const glowOpacity = useDerivedValue(() => glow.value);
+  const glowWidth = useDerivedValue(() => 3 + glow.value * 3);
+  const dimLabelStyle = useAnimatedStyle(() => ({ opacity: 1 - dim.value * REVEAL_DIM }));
 
   const fills = useMemo(() => sliceColors(segments.length, colors.wheel), [segments.length, colors.wheel]);
+  const inkFor = (fill: string) => {
+    const i = colors.wheel.indexOf(fill);
+    return (i >= 0 ? colors.wheelInk?.[i] : undefined) ?? autoLabelColor(fill);
+  };
   const paths = useMemo(() => segments.map((s) => slicePath(c, r, s.start, s.sweep)), [segments, c, r]);
+  // A reveal for a slice that's no longer on the wheel shows nothing.
+  const winnerIdx = revealId ? segments.findIndex((s) => s.spotId === revealId) : -1;
+  const losersPath = winnerIdx >= 0 ? paths.filter((_, i) => i !== winnerIdx).join(' ') : '';
+  const winnerPath = winnerIdx >= 0 ? slicePath(c, r - rim / 2 - 1, segments[winnerIdx].start, segments[winnerIdx].sweep) : '';
   const dividers = useMemo(() => {
     if (segments.length < 2) return '';
     return segments
@@ -217,7 +267,7 @@ export function Wheel({
   const fontSize = fontSizeFor(segments.length);
   const hubSize = Math.round(size * 0.24);
   const inner = hubSize / 2 + 4;
-  const outer = r - RIM - 4;
+  const outer = r - rim - 4;
   const labelWidth = outer - inner;
 
   // Drag: the wheel follows the finger around its center. Release: a fast flick spins (from the finger's
@@ -341,15 +391,38 @@ export function Wheel({
         onResponderMove={move}
         onResponderRelease={() => finish(true)}
         onResponderTerminate={() => finish(false)}>
+        {/* Shadow / glow: outside the spinning layer so it stays put. */}
+        {shape.shadow > 0 || shape.glow ? (
+          <Canvas key={themeKey} pointerEvents="none" style={{ position: 'absolute', width: size, height: size }}>
+            {shape.glow ? (
+              <Circle cx={c} cy={c} r={r} color={colors.shadow} style="stroke" strokeWidth={rim + 4} opacity={0.8}>
+                <BlurMask blur={10} style="normal" />
+              </Circle>
+            ) : (
+              <Circle cx={c + shape.shadow} cy={c + shape.shadow} r={r + rim / 2} color={colors.shadow} />
+            )}
+          </Canvas>
+        ) : null}
         <Animated.View style={[{ width: size, height: size }, spinStyle]}>
-          <Canvas style={{ position: 'absolute', width: size, height: size }}>
+          <Canvas key={themeKey} style={{ position: 'absolute', width: size, height: size }}>
             {paths.map((d, i) => (
               <Path key={segments[i].spotId} path={d} color={fills[i]} />
             ))}
             {dividers ? (
-              <Path path={dividers} color={colors.surface} style="stroke" strokeWidth={2} />
+              <Path path={dividers} color={colors.sliceStroke} style="stroke" strokeWidth={shape.sliceStroke} />
             ) : null}
-            <Circle cx={c} cy={c} r={r} color={colors.primary} style="stroke" strokeWidth={RIM} />
+            {losersPath ? <Path path={losersPath} color={colors.background} opacity={dimOpacity} /> : null}
+            {winnerPath ? (
+              <Path
+                path={winnerPath}
+                color={colors.text}
+                style="stroke"
+                strokeJoin="round"
+                strokeWidth={glowWidth}
+                opacity={glowOpacity}
+              />
+            ) : null}
+            <Circle cx={c} cy={c} r={r} color={colors.rim} style="stroke" strokeWidth={rim} />
           </Canvas>
           {segments.map((s, i) => {
             const mid = s.start + s.sweep / 2;
@@ -360,32 +433,36 @@ export function Wheel({
             // Thin slices get a shorter, smaller label so it stays inside the slice.
             const arc = ((s.sweep * Math.PI) / 180) * rc;
             const fs = Math.max(8, Math.min(fontSize, arc * 0.6));
+            const loser = winnerIdx >= 0 && i !== winnerIdx;
             return (
-              <View
+              <Animated.View
                 key={s.spotId}
                 pointerEvents="none"
-                style={{
-                  position: 'absolute',
-                  left: x - labelWidth / 2,
-                  top: y - fs,
-                  width: labelWidth,
-                  height: fs * 2,
-                  justifyContent: 'center',
-                  transform: [{ rotate: `${mid - 90}deg` }],
-                }}>
+                style={[
+                  {
+                    position: 'absolute',
+                    left: x - labelWidth / 2,
+                    top: y - fs,
+                    width: labelWidth,
+                    height: fs * 2,
+                    justifyContent: 'center',
+                    transform: [{ rotate: `${mid - 90}deg` }],
+                  },
+                  loser && dimLabelStyle,
+                ]}>
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.6}
                   style={{
                     fontSize: fs,
-                    fontWeight: '700',
+                    ...(type.label ? { fontFamily: type.label } : { fontWeight: '700' }),
                     textAlign: 'right',
-                    color: labelColor(fills[i]),
+                    color: inkFor(fills[i]),
                   }}>
                   {labelById.get(s.spotId) ?? ''}
                 </Text>
-              </View>
+              </Animated.View>
             );
           })}
         </Animated.View>
@@ -402,18 +479,22 @@ export function Wheel({
             width: hubSize,
             height: hubSize,
             borderRadius: hubSize / 2,
-            borderWidth: 4,
-            borderColor: colors.primary,
-            backgroundColor: colors.surface,
+            borderWidth: Math.max(3, shape.line + 1),
+            borderColor: colors.rim,
+            backgroundColor: colors.hub,
             alignItems: 'center',
             justifyContent: 'center',
             opacity: pressed ? 0.85 : 1,
-            shadowColor: '#000',
-            shadowOpacity: 0.2,
-            shadowRadius: 6,
-            shadowOffset: { width: 0, height: 2 },
+            ...(shape.shadow > 0 || shape.glow
+              ? lifted(theme, 0.6)
+              : { shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }),
           })}>
-          <Text style={{ fontSize: Math.round(hubSize * 0.2), fontWeight: '900', color: colors.primary, letterSpacing: 1 }}>
+          <Text
+            style={{
+              ...display(theme, Math.round(hubSize * 0.2), '900'),
+              color: colors.hubText,
+              letterSpacing: type.display ? 0.5 : 1,
+            }}>
             {disabled ? '' : 'SPIN'}
           </Text>
         </Pressable>
@@ -426,9 +507,9 @@ export function Wheel({
           { position: 'absolute', top: 0, left: c - POINTER_W / 2, width: POINTER_W, height: POINTER_H, transformOrigin: 'center top' },
           pointerStyle,
         ]}>
-        <Canvas style={{ width: POINTER_W, height: POINTER_H }}>
-          <Path path="M4 4 Q16 -1 28 4 L16 36 Z" color={colors.text} />
-          <Path path="M4 4 Q16 -1 28 4 L16 36 Z" color={colors.background} style="stroke" strokeWidth={2} />
+        <Canvas key={themeKey} style={{ width: POINTER_W, height: POINTER_H }}>
+          <Path path="M4 4 Q16 -1 28 4 L16 36 Z" color={colors.pointer} />
+          <Path path="M4 4 Q16 -1 28 4 L16 36 Z" color={colors.pointerStroke} style="stroke" strokeWidth={shape.line > 0 ? 2.5 : 2} strokeJoin="round" />
         </Canvas>
       </Animated.View>
     </View>
