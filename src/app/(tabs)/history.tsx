@@ -1,3 +1,4 @@
+import { useTabBarClearance } from '@/components/TabBar';
 import Ionicons from '@/components/Icon';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
@@ -9,7 +10,7 @@ import { cuisineLabel, spotEmoji } from '@/domain/catalog';
 import { groupByDay, historyStats, type HistoryEntry } from '@/domain/history';
 import { useHistoryStore } from '@/stores/historyStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
+import { display, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -22,6 +23,7 @@ function rejectedLine(e: HistoryEntry): string {
 
 export default function HistoryScreen() {
   const styles = useStyles();
+  const tabClearance = useTabBarClearance();
   const { colors } = useTheme();
   const entries = useHistoryStore((s) => s.entries);
   const spots = useSpotsStore((s) => s.spots);
@@ -119,7 +121,7 @@ export default function HistoryScreen() {
         contentInsetAdjustmentBehavior="automatic"
         sections={sections}
         keyExtractor={(e) => e.id}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
         ListHeaderComponent={statsBlock}
         stickySectionHeadersEnabled={false}
         renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
@@ -155,7 +157,7 @@ const useStyles = makeStyles((c, t) => ({
   statsBlock: { marginBottom: spacing.xs },
   tiles: { flexDirection: 'row', gap: spacing.md },
   tile: { flex: 1, alignItems: 'center', paddingVertical: spacing.lg },
-  tileNum: { fontSize: 30, fontWeight: '800', color: c.primaryInk },
+  tileNum: { ...display(t, 30), color: c.primaryInk },
   tileLabel: { fontSize: 13, color: c.textMuted, fontWeight: '600', marginTop: 2 },
   statCard: { gap: spacing.md },
   statRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

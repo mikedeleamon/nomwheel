@@ -1,6 +1,6 @@
 import { BlurMask, Canvas, Circle, Path } from '@shopify/react-native-skia';
-import { useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { Pressable, Text, View, type GestureResponderEvent } from 'react-native';
+import { useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Pressable, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -15,6 +15,7 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -53,6 +54,34 @@ const POINTER_H = 38;
 const unwrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
 
 /** Slice colors from the palette, never repeating a color next to itself (including wrap-around). */
+/**
+ * A slice label that fades while another slice is revealed. The fade style stays attached all the
+ * time: detaching an animated style leaves its last opacity on the view (labels stuck dimmed).
+ */
+function SliceLabel({
+  spotId,
+  reveal,
+  dim,
+  style,
+  children,
+}: {
+  spotId: string;
+  reveal: SharedValue<string>;
+  dim: SharedValue<number>;
+  style: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const fade = useAnimatedStyle(() => {
+    const id = reveal.get();
+    return { opacity: id !== '' && id !== spotId ? 1 - dim.get() * REVEAL_DIM : 1 };
+  });
+  return (
+    <Animated.View pointerEvents="none" style={[style, fade]}>
+      {children}
+    </Animated.View>
+  );
+}
+
 export function sliceColors(n: number, palette: string[]): string[] {
   const out: string[] = [];
   for (let i = 0; i < n; i++) {
@@ -142,6 +171,8 @@ export function Wheel({
   const dim = useSharedValue(0);
   const glow = useSharedValue(0);
   const [revealId, setRevealId] = useState<string | null>(null);
+  // The revealed slice for the label fade (UI thread); '' = no reveal.
+  const revealSv = useSharedValue('');
   const c = size / 2;
   const { shape, type } = theme;
   const rim = shape.rimWidth;
@@ -154,6 +185,7 @@ export function Wheel({
     cancelAnimation(glow);
     dim.value = 0;
     glow.value = 0;
+    revealSv.value = '';
     setRevealId(null);
   };
 
@@ -162,6 +194,7 @@ export function Wheel({
     reveal: (spotId) => {
       if (!spotId) return clearReveal();
       setRevealId(spotId);
+      revealSv.value = spotId;
       dim.value = withTiming(1, { duration: 220 });
       glow.value = reduceMotion
         ? 1
@@ -241,7 +274,6 @@ export function Wheel({
   const dimOpacity = useDerivedValue(() => dim.value * REVEAL_DIM);
   const glowOpacity = useDerivedValue(() => glow.value);
   const glowWidth = useDerivedValue(() => 3 + glow.value * 3);
-  const dimLabelStyle = useAnimatedStyle(() => ({ opacity: 1 - dim.value * REVEAL_DIM }));
 
   const fills = useMemo(() => sliceColors(segments.length, colors.wheel), [segments.length, colors.wheel]);
   const inkFor = (fill: string) => {
@@ -433,11 +465,12 @@ export function Wheel({
             // Thin slices get a shorter, smaller label so it stays inside the slice.
             const arc = ((s.sweep * Math.PI) / 180) * rc;
             const fs = Math.max(8, Math.min(fontSize, arc * 0.6));
-            const loser = winnerIdx >= 0 && i !== winnerIdx;
             return (
-              <Animated.View
+              <SliceLabel
                 key={s.spotId}
-                pointerEvents="none"
+                spotId={s.spotId}
+                reveal={revealSv}
+                dim={dim}
                 style={[
                   {
                     position: 'absolute',
@@ -448,7 +481,6 @@ export function Wheel({
                     justifyContent: 'center',
                     transform: [{ rotate: `${mid - 90}deg` }],
                   },
-                  loser && dimLabelStyle,
                 ]}>
                 <Text
                   numberOfLines={1}
@@ -462,7 +494,7 @@ export function Wheel({
                   }}>
                   {labelById.get(s.spotId) ?? ''}
                 </Text>
-              </Animated.View>
+              </SliceLabel>
             );
           })}
         </Animated.View>

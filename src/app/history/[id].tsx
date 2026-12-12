@@ -6,7 +6,7 @@ import { cuisineLabel, spotEmoji } from '@/domain/catalog';
 import { haptic } from '@/lib/haptics';
 import { useHistoryEntry, useHistoryStore } from '@/stores/historyStore';
 import { useSpot } from '@/stores/spotsStore';
-import { makeStyles, spacing } from '@/theme';
+import { display, makeStyles, spacing } from '@/theme';
 
 /** One past decision: what won, how the wheel was built, and what got rejected first. */
 export default function HistoryEntryScreen() {
@@ -106,12 +106,12 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
   hero: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg },
   emoji: { fontSize: 56 },
-  name: { fontSize: 28, fontWeight: '800', color: c.text, textAlign: 'center', marginTop: spacing.sm },
+  name: { ...display(t, 28), color: c.text, textAlign: 'center', marginTop: spacing.sm },
   meta: { fontSize: 15, color: c.textMuted, textAlign: 'center' },
   card: { gap: spacing.md },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },

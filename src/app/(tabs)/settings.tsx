@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 import { Alert, Linking, Platform, ScrollView, Switch, Text, View } from 'react-native';
 
+import { useTabBarClearance } from '@/components/TabBar';
 import { ScreenTitle } from '@/components/Screen';
 import { Button, Card, Chip, ChipRow, Segmented, SectionTitle } from '@/components/ui';
 import { ThemePicker } from '@/components/ThemePicker';
@@ -34,6 +35,7 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
 
 export default function SettingsScreen() {
   const styles = useStyles();
+  const tabClearance = useTabBarClearance();
   const { colors } = useTheme();
   const settings = useSettingsStore();
   useAppIconOnLeave();
@@ -59,7 +61,7 @@ export default function SettingsScreen() {
   return (
     <View style={styles.root}>
       <ScreenTitle title="Settings" />
-      <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabClearance }]} contentInsetAdjustmentBehavior="automatic">
         <SectionTitle>Theme</SectionTitle>
         <ThemePicker value={settings.look} onChange={(look) => settings.set({ look })} />
         {Platform.OS === 'ios' ? (

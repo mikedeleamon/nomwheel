@@ -1,3 +1,4 @@
+import { useTabBarClearance } from '@/components/TabBar';
 import Ionicons from '@/components/Icon';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -31,7 +32,7 @@ import { usePresetsStore } from '@/stores/presetsStore';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
+import { display, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 /** Widget / Siri spins: a beat to see the wheel before it goes. */
 const AUTO_SPIN_DELAY_MS = 700;
@@ -47,6 +48,7 @@ const FULL_TICK_SPEED = 1200;
 
 export default function SpinScreen() {
   const styles = useStyles();
+  const tabClearance = useTabBarClearance();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
@@ -454,7 +456,7 @@ export default function SpinScreen() {
       <ScreenTitle title="Nomwheel" subtitle="Where are we eating?" right={<Logo size={44} />} />
       {/* iOS scrolls natively even while the wheel holds the touch, so lock it while a finger is on the wheel. */}
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: tabClearance }]}
         contentInsetAdjustmentBehavior="automatic"
         scrollEnabled={!spinning && !wheelHeld}>
         {spots.length === 0 ? (
@@ -567,7 +569,7 @@ const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   content: { padding: spacing.lg, paddingTop: 0, paddingBottom: spacing.xxl },
   hero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
-  heroTitle: { fontSize: 22, fontWeight: '800', color: c.text, textAlign: 'center', marginTop: spacing.lg },
+  heroTitle: { ...display(t, 22), color: c.text, textAlign: 'center', marginTop: spacing.lg },
   heroBody: { fontSize: 15, color: c.textMuted, textAlign: 'center', lineHeight: 21, paddingHorizontal: spacing.lg },
   cta: { marginTop: spacing.md, alignSelf: 'stretch' },
   ctaSmall: { alignSelf: 'stretch' },
@@ -576,7 +578,7 @@ const useStyles = makeStyles((c, t) => ({
   summary: { flex: 1, fontSize: 14, color: c.textMuted, fontWeight: '600', marginTop: spacing.md },
   summaryAction: { fontSize: 15, color: c.primaryInk, fontWeight: '800', marginTop: spacing.md },
   tooFew: { gap: spacing.sm, marginTop: spacing.lg },
-  tooFewTitle: { fontSize: 20, fontWeight: '800', color: c.text },
+  tooFewTitle: { ...display(t, 20), color: c.text },
   tooFewBody: { fontSize: 15, color: c.textMuted, lineHeight: 21, marginBottom: spacing.sm },
   status: { alignItems: 'center', minHeight: 36, justifyContent: 'center', marginTop: spacing.sm },
   statusText: { fontSize: 14, color: c.textMuted, fontWeight: '600' },

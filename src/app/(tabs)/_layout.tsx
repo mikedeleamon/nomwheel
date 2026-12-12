@@ -1,35 +1,37 @@
-import { Redirect } from 'expo-router';
-import { NativeTabs } from 'expo-router/native-tabs';
+import { Redirect, useSegments } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 
+import { TabBar } from '@/components/TabBar';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useTheme } from '@/theme';
 
 /**
- * Native tab bar (UITabBarController). On iOS 26+ it's the floating Liquid Glass bar that shrinks
- * while you scroll down; on earlier iOS it's the standard bar. Icons are SF Symbols.
+ * Tabs with our own floating bar, drawn per theme to match the aesthetic boards (components/TabBar.tsx).
+ * The bar floats over the screens, so each tab pads its scroll content with useTabBarClearance().
  */
 export default function TabsLayout() {
   const { colors } = useTheme();
   const onboarded = useSettingsStore((s) => s.onboarded);
+  // The visible tab, from the URL (re-renders this layout on every switch). Null while a screen outside
+  // the tabs (a sheet) is on top.
+  const segments = useSegments() as string[];
+  const current = segments[0] === '(tabs)' ? (segments[1] ?? 'index') : null;
   if (!onboarded) return <Redirect href="/onboarding" />;
   return (
-    <NativeTabs tintColor={colors.primaryInk} minimizeBehavior="onScrollDown">
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Spin</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'arrow.clockwise.circle', selected: 'arrow.clockwise.circle.fill' }} />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="spots">
-        <NativeTabs.Trigger.Label>Spots</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="fork.knife" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="history">
-        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'clock', selected: 'clock.fill' }} />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings">
-        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <Tabs
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        // Hidden tabs stay mounted underneath; make sure they never take a touch meant for the visible one.
+        sceneStyle: {
+          backgroundColor: colors.background,
+          pointerEvents: current === null || route.name === current ? 'auto' : 'none',
+        },
+      })}>
+      <Tabs.Screen name="index" options={{ title: 'Spin' }} />
+      <Tabs.Screen name="spots" options={{ title: 'Spots' }} />
+      <Tabs.Screen name="history" options={{ title: 'History' }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+    </Tabs>
   );
 }

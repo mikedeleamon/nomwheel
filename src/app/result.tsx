@@ -18,7 +18,7 @@ import { isNearbyId } from '@/lib/places';
 import { useHere } from '@/stores/locationStore';
 import { useSessionStore, useWheelSpot } from '@/stores/sessionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { display, lifted, makeStyles, radius, spacing, useTheme } from '@/theme';
+import { display, lifted, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 /** The reveal after a spin: accept it, or reject it and spin again (unless it was the Final Spin). */
 export default function ResultScreen() {
@@ -266,6 +266,7 @@ const useStyles = makeStyles((c, t) => ({
     backgroundColor: c.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
+    ...(t.shape.line > 0 ? outlined(t) : null),
   },
   actionLabel: { fontSize: 13, fontWeight: '700', color: c.text },
 }));

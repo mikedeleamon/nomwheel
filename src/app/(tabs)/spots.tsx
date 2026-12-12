@@ -1,3 +1,4 @@
+import { useTabBarClearance } from '@/components/TabBar';
 import Ionicons from '@/components/Icon';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -13,7 +14,7 @@ import { ADD_SPOT_ROUTE } from '@/lib/places';
 import { useSpotsStore } from '@/stores/spotsStore';
 import { spotDistance } from '@/domain/geo';
 import { useHere } from '@/stores/locationStore';
-import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { lifted, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 type Sort = 'az' | 'picked' | 'recent' | 'near';
 
@@ -49,6 +50,7 @@ function matches(spot: Spot, filter: Filter, query: string): boolean {
 
 export default function SpotsScreen() {
   const styles = useStyles();
+  const tabClearance = useTabBarClearance();
   const { colors } = useTheme();
   const spots = useSpotsStore((s) => s.spots);
   const toggleFavorite = useSpotsStore((s) => s.toggleFavorite);
@@ -109,7 +111,7 @@ export default function SpotsScreen() {
           data={visible}
           keyExtractor={(s) => s.id}
           keyboardDismissMode="on-drag"
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
           ListHeaderComponent={
             <View style={styles.controls}>
               <Input
@@ -154,7 +156,7 @@ export default function SpotsScreen() {
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   controls: { gap: spacing.md, marginBottom: spacing.lg },
@@ -166,5 +168,6 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
+    ...(t.shape.line > 0 ? { ...outlined(t), ...lifted(t, 0.6) } : null),
   },
 }));

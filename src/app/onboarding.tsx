@@ -12,7 +12,7 @@ import { ADD_SPOT_ROUTE, placesAvailable } from '@/lib/places';
 import { useLocationStore } from '@/stores/locationStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
+import { display, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 type Step = 'welcome' | 'spots' | 'location' | 'siri';
 
@@ -289,7 +289,7 @@ const useStyles = makeStyles((c, t) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: 30, fontWeight: '800', color: c.text, letterSpacing: -0.4 },
+  title: { ...display(t, 30), color: c.text, letterSpacing: t.type.display ? 0 : -0.4 },
   body: { fontSize: 17, color: c.textMuted, lineHeight: 24, marginTop: spacing.sm },
   small: { fontSize: 14, color: c.textMuted, lineHeight: 20, marginTop: spacing.lg },
   feature: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },

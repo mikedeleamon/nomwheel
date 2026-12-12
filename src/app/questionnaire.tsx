@@ -19,7 +19,7 @@ import { useHere } from '@/stores/locationStore';
 import { usePresetsStore } from '@/stores/presetsStore';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
+import { display, lifted, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
 
 type StepKey = 'vibe' | 'modes' | 'prices' | 'distance' | 'craving' | 'source';
 
@@ -221,7 +221,7 @@ const useStyles = makeStyles((c, t) => ({
   dotOn: { backgroundColor: c.primary },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl },
   stepNo: { fontSize: 13, fontWeight: '800', color: c.primaryInk, textTransform: 'uppercase', letterSpacing: 1 },
-  title: { fontSize: 30, fontWeight: '800', color: c.text, letterSpacing: -0.5, marginTop: spacing.xs },
+  title: { ...display(t, 30), color: c.text, letterSpacing: t.type.display ? 0 : -0.5, marginTop: spacing.xs },
   subtitle: { fontSize: 15, color: c.textMuted, lineHeight: 21, marginTop: spacing.xs },
   body: { marginTop: spacing.xl },
   vibes: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
@@ -234,9 +234,9 @@ const useStyles = makeStyles((c, t) => ({
     backgroundColor: c.surface,
     ...outlined(t),
   },
-  vibeSelected: { backgroundColor: c.primary, borderColor: c.primary },
+  vibeSelected: { backgroundColor: c.primary, ...(t.shape.line > 0 ? lifted(t, 0.6) : { borderColor: c.primary }) },
   vibeEmoji: { fontSize: 32 },
-  vibeLabel: { fontSize: 16, fontWeight: '700', color: c.text },
+  vibeLabel: { ...display(t, 16, '700'), color: c.text },
   footer: { paddingHorizontal: spacing.lg, gap: spacing.sm, paddingTop: spacing.sm },
   count: { textAlign: 'center', fontSize: 14, fontWeight: '700', color: c.textMuted },
   buttons: { flexDirection: 'row', gap: spacing.sm },
