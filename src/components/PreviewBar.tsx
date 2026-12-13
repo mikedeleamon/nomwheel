@@ -4,6 +4,7 @@ import { useCallback, useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button } from '@/components/ui';
+import { usePane } from '@/lib/layout';
 import { packOfLook, packProductId } from '@/domain/purchases';
 import { usePurchaseStore, useDisplayPrice } from '@/stores/purchaseStore';
 import { useSessionStore } from '@/stores/sessionStore';
@@ -25,12 +26,14 @@ function usePreviewInfo(look: ThemeId | undefined) {
 /** Settings: shown while browsing a locked look. */
 export function PreviewBar() {
   const styles = useStyles();
+  // Clear of the rail, and of the fold when it's in a pane.
+  const { pad } = usePane();
   const preview = usePurchaseStore((s) => s.preview);
   const { name, packName, price } = usePreviewInfo(preview?.look);
   const tried = usePurchaseStore((s) => !!preview && s.tried.includes(preview.look));
   if (!preview || preview.mode !== 'browse') return null;
   return (
-    <View style={styles.bar} accessibilityLiveRegion="polite">
+    <View style={[styles.bar, { marginLeft: pad.left, marginRight: pad.right }]} accessibilityLiveRegion="polite">
       <Text style={styles.title} numberOfLines={1}>
         Previewing {name}
       </Text>
@@ -103,11 +106,12 @@ export function usePreviewSpin() {
 /** Spin tab: the reminder that this spin is a preview. */
 export function SpinPreviewBar() {
   const styles = useStyles();
+  const { pad } = usePane();
   const preview = usePurchaseStore((s) => s.preview);
   const { name } = usePreviewInfo(preview?.look);
   if (!preview || preview.mode !== 'spin') return null;
   return (
-    <View style={[styles.bar, styles.row]}>
+    <View style={[styles.bar, styles.row, { marginLeft: pad.left, marginRight: pad.right }]}>
       <Text style={[styles.hint, { flex: 1 }]}>
         Trying <Text style={styles.strong}>{name}</Text> for one spin.
       </Text>
@@ -118,7 +122,6 @@ export function SpinPreviewBar() {
 
 const useStyles = makeStyles((c, t) => ({
   bar: {
-    marginHorizontal: spacing.lg,
     marginBottom: spacing.sm,
     padding: spacing.md,
     gap: spacing.xs,

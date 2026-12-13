@@ -46,7 +46,7 @@ const COAST_DECELERATION = 0.995;
 /** Below this speed a release isn't an attempted flick, so no hint. */
 const NUDGE_SPEED = 60;
 /** Rock back from the overshoot at the end of a spin. */
-const SETTLE_MS = 380;
+export const SETTLE_MS = 380;
 /** How much the losing slices dim when the winner is revealed. */
 const REVEAL_DIM = 0.6;
 const POINTER_W = 32;

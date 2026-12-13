@@ -8,6 +8,7 @@ import { Logo } from '@/components/Logo';
 import { Button, type IconName } from '@/components/ui';
 import { missingStarterSpots, STARTER_HOME_SPOTS, spotEmoji } from '@/domain/catalog';
 import { haptic } from '@/lib/haptics';
+import { FOLD_PAD, FoldPanes, useAdaptiveLayout, usePane, usePanePadding } from '@/lib/layout';
 import { ADD_SPOT_ROUTE, placesAvailable } from '@/lib/places';
 import { useLocationStore } from '@/stores/locationStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -23,6 +24,7 @@ const STEPS: Step[] = placesAvailable ? ['welcome', 'spots', 'location', 'siri']
 export default function Onboarding() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const layout = useAdaptiveLayout();
   const [index, setIndex] = useState(0);
   const step = STEPS[index];
   const last = index === STEPS.length - 1;
@@ -47,8 +49,8 @@ export default function Onboarding() {
       ? 'Not now'
       : 'Next';
 
-  return (
-    <View style={[styles.root, { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.md }]}>
+  const column = (top: number, bottom: number) => (
+    <PaneColumn top={top} bottom={bottom}>
       <View style={styles.topBar}>
         <View style={styles.dots} accessibilityLabel={`Step ${index + 1} of ${STEPS.length}`}>
           {STEPS.map((s, i) => (
@@ -67,6 +69,43 @@ export default function Onboarding() {
       </ScrollView>
 
       <Button title={nextLabel} icon={last ? 'sync' : undefined} onPress={next} style={styles.footerButton} />
+    </PaneColumn>
+  );
+
+  const bottom = insets.bottom + spacing.md;
+  return (
+    <View style={styles.root}>
+      {/* Open: the step's picture gets the first pane; words and buttons stay clear of the fold. */}
+      <FoldPanes
+        layout={layout}
+        compact={column(insets.top + spacing.sm, bottom)}
+        first={
+          <View style={styles.bigHero}>
+            {step === 'welcome' ? <Logo size={Math.min(240, Math.min(layout.width, layout.height) / 2 - spacing.xxl * 2)} /> : <HeroIcon icon={STEP_ICONS[step]} big />}
+          </View>
+        }
+        second={column(layout.kind === 'sideBySide' ? insets.top + spacing.sm : FOLD_PAD, bottom)}
+      />
+    </View>
+  );
+}
+
+const STEP_ICONS: Record<Exclude<Step, 'welcome'>, IconName> = {
+  spots: 'restaurant-outline',
+  location: 'navigate',
+  siri: 'mic',
+};
+
+function PaneColumn({ top, bottom, children }: { top: number; bottom: number; children: ReactNode }) {
+  return <View style={[{ flex: 1, paddingTop: top, paddingBottom: bottom }, usePanePadding()]}>{children}</View>;
+}
+
+function HeroIcon({ icon, big }: { icon: IconName; big?: boolean }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.heroIcon, big && styles.heroIconBig]}>
+      <Ionicons name={icon} size={big ? 80 : 48} color={colors.primaryInk} />
     </View>
   );
 }
@@ -101,16 +140,9 @@ function Feature({ icon, title, body }: { icon: IconName; title: string; body: s
 
 function Hero({ icon, children }: { icon?: IconName; children?: ReactNode }) {
   const styles = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={styles.hero}>
-      {children ?? (
-        <View style={styles.heroIcon}>
-          <Ionicons name={icon!} size={48} color={colors.primaryInk} />
-        </View>
-      )}
-    </View>
-  );
+  // Open, the picture has the other pane to itself.
+  if (usePane().pane === 'second') return null;
+  return <View style={styles.hero}>{children ?? <HeroIcon icon={icon!} />}</View>;
 }
 
 function Welcome() {
@@ -272,7 +304,9 @@ function Siri() {
 }
 
 const useStyles = makeStyles((c, t) => ({
-  root: { flex: 1, backgroundColor: c.background, paddingHorizontal: spacing.lg },
+  root: { flex: 1, backgroundColor: c.background },
+  bigHero: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  heroIconBig: { width: 168, height: 168, borderRadius: 84 },
   topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: spacing.sm },
   topButton: { paddingHorizontal: spacing.sm, minHeight: 36 },
   dots: { flex: 1, flexDirection: 'row', gap: 6 },

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { useAppIconLaunchSync } from '@/lib/appIcon';
+import { useOrientationPolicy } from '@/lib/layout';
 import { useSharedSync, useSiriLaunches } from '@/lib/launch';
 import { useLocationStore } from '@/stores/locationStore';
 import { usePurchasesSync } from '@/stores/purchaseStore';
@@ -15,6 +16,7 @@ export default function RootLayout() {
   useSharedSync();
   useAppIconLaunchSync();
   usePurchasesSync();
+  useOrientationPolicy();
 
   // Refresh the position on launch and on return to the app, if location is already allowed.
   // Never prompts: the prompt comes the first time a feature needs it.

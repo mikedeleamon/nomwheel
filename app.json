@@ -3,7 +3,7 @@
     "name": "Nomwheel",
     "slug": "nomwheel",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -124,6 +124,12 @@
         }
       ],
       "@bacons/apple-targets",
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "PORTRAIT_UP"
+        }
+      ],
       "./plugins/withAppIntents",
       "./plugins/withAlternateIcons",
       "./plugins/withStoreKitConfig"

@@ -3,16 +3,19 @@ import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TitleBackdrop, TitleRule } from '@/components/ThemeDecor';
+import { usePane } from '@/lib/layout';
 import { display, makeStyles, overArt, spacing, type Theme } from '@/theme';
 
 /** Large-title header used at the top of each tab, dressed in the theme's font and ornaments. */
 export function ScreenTitle({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  // Clear of the rail (Duo folded, or open in landscape) and of the fold when it's in a pane.
+  const { pad } = usePane();
   return (
     <View>
       <TitleBackdrop />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.md, paddingLeft: pad.left, paddingRight: pad.right }]}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {title}
@@ -44,7 +47,6 @@ const useStyles = makeStyles((c, t) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
     gap: spacing.md,
   },
