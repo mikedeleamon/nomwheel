@@ -3,6 +3,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { headerBack } from '@/components/HeaderBack';
+import { HeaderTitle } from '@/components/HeaderTitle';
 import { useAppIconLaunchSync } from '@/lib/appIcon';
 import { useOrientationPolicy } from '@/lib/layout';
 import { useSharedSync, useSiriLaunches } from '@/lib/launch';
@@ -49,6 +51,7 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           headerTintColor: colors.primaryInk,
+          headerTitle: ({ children }) => <HeaderTitle>{children}</HeaderTitle>,
           contentStyle: { backgroundColor: colors.background },
           statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
         }}
@@ -61,8 +64,8 @@ export default function RootLayout() {
         <Stack.Screen name="result" options={{ presentation: 'modal', headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="questionnaire" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="category" options={{ presentation: 'modal', title: 'She picks' }} />
-        <Stack.Screen name="presets" options={{ title: 'Presets', headerBackTitle: 'Back' }} />
-        <Stack.Screen name="looks" options={{ title: 'Looks', headerBackTitle: 'Settings' }} />
+        <Stack.Screen name="presets" options={{ title: 'Presets', ...headerBack('Back') }} />
+        <Stack.Screen name="looks" options={{ title: 'Looks', ...headerBack('Settings') }} />
         <Stack.Screen name="preset/[id]" options={{ presentation: 'modal', title: 'Preset' }} />
         <Stack.Screen name="history/[id]" options={{ presentation: 'modal', title: 'Pick' }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
