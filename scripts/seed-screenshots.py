@@ -98,7 +98,7 @@ for days, hour, picked, rejected, label, final in HISTORY:
         by_name[r]["timesRejected"] += 1
 
 settings = {
-    "theme": "system", "sound": True, "haptics": True, "spinLength": "dramatic", "units": "mi",
+    "theme": "light", "look": "gumball", "sound": True, "haptics": True, "spinLength": "dramatic", "units": "mi",
     "surprise": False, "usualSpin": "quick", "widgetPreset": "date", "onboarded": True,
 }
 location = {"here": {"lat": HERE[0], "lng": HERE[1]}, "updatedAt": int(datetime.now().timestamp() * 1000)}

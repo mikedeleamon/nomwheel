@@ -1,4 +1,5 @@
 import { Canvas, Group, Path } from '@shopify/react-native-skia';
+import { BlurView } from 'expo-blur';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { SymbolView, type SymbolWeight } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
@@ -101,6 +102,12 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
       <View accessibilityRole="tablist" style={[s.bar, { marginBottom: tabBarBottom(insets.bottom) }]}>
+        {look.blur ? (
+          <>
+            <BlurView pointerEvents="none" tint={look.blur.tint} intensity={look.blur.intensity} style={StyleSheet.absoluteFill} />
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: look.background }]} />
+          </>
+        ) : null}
         <View style={s.row} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
           {rowWidth > 0 ? (
             <Animated.View pointerEvents="none" style={[s.slider, pillStyle]}>
@@ -195,7 +202,8 @@ function barStyles(look: TabBarLook) {
     height: look.height,
     padding: look.padding,
     borderRadius: look.radius,
-    backgroundColor: look.background,
+    // A frosted bar paints its tint over the blur instead, and clips both to its corners.
+    ...(look.blur ? { overflow: 'hidden' } : { backgroundColor: look.background }),
     borderWidth: look.borderWidth,
     borderColor: look.borderColor,
     ...(look.shadow
@@ -228,6 +236,8 @@ function barStyles(look: TabBarLook) {
       borderColor: look.active.borderColor,
     } as ViewStyle,
     label: labelBase,
-    labelActive: (look.font ? {} : { fontWeight: look.activeWeight }) as TextStyle,
+    labelActive: (look.font
+      ? look.activeFont ? { fontFamily: look.activeFont } : {}
+      : { fontWeight: look.activeWeight }) as TextStyle,
   };
 }

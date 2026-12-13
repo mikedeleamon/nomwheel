@@ -2,7 +2,8 @@
 // boards (Night Market's board is its dark look); the other dark looks follow each theme's dark
 // palette. Measurements are in points, as on the 390 × 844 boards.
 
-import type { ThemeId } from './themes';
+import { labelled } from './palette';
+import { themeById, type ThemeDef, type ThemeId } from './themes';
 
 export interface TabBarLook {
   height: number;
@@ -11,6 +12,8 @@ export interface TabBarLook {
   background: string;
   borderWidth: number;
   borderColor?: string;
+  /** Frosted bar: the content behind is blurred and `background` (translucent) tints it. */
+  blur?: { tint: 'light' | 'dark'; intensity: number };
   /** Hard offset shadow; omitted for none. */
   shadow?: { color: string; x: number; y: number };
   /** Selected tab: a filled pill. */
@@ -27,6 +30,8 @@ export interface TabBarLook {
   color: string;
   /** Label font: a bundled family, or undefined for the system font at `weight`. */
   font?: string;
+  /** The selected label's font when the family ships each weight as its own file. */
+  activeFont?: string;
   fontSize: number;
   weight: '500' | '600' | '700' | '800';
   activeWeight: '600' | '700' | '800' | '900';
@@ -41,6 +46,10 @@ type Looks = { light: TabBarLook; dark: TabBarLook };
 
 const INK = '#111111';
 const BRICOLAGE = 'BricolageGrotesque-ExtraBold';
+// The boards' UI fonts, bundled one file per weight (assets/fonts, listed in app.json).
+const DM_SANS = { font: 'DMSans-SemiBold', activeFont: 'DMSans-Bold' };
+const INTER = { font: 'Inter-Medium', activeFont: 'Inter-SemiBold' };
+const RUBIK = { font: 'Rubik-ExtraBold', activeFont: 'Rubik-Black' };
 
 const gumball: Looks = {
   light: {
@@ -62,27 +71,29 @@ const diner: Looks = {
     height: 64, radius: 32, padding: 5, background: '#FFFFFF', borderWidth: 2.5, borderColor: INK,
     shadow: { color: INK, x: 4, y: 4 },
     active: { fill: '#FFC93C', color: INK, radius: 26, borderWidth: 0 },
-    color: INK, fontSize: 11, weight: '600', activeWeight: '700', uppercase: false, stroke: 2.2, gap: 1,
+    color: INK, ...DM_SANS, fontSize: 11, weight: '600', activeWeight: '700', uppercase: false, stroke: 2.2, gap: 1,
   },
   dark: {
     height: 64, radius: 32, padding: 5, background: '#173A31', borderWidth: 2.5, borderColor: '#E6ECEF',
     shadow: { color: '#8E0B20', x: 4, y: 4 },
     active: { fill: '#FFC93C', color: INK, radius: 26, borderWidth: 0 },
-    color: '#F4FFF9', fontSize: 11, weight: '600', activeWeight: '700', uppercase: false, stroke: 2.2, gap: 1,
+    color: '#F4FFF9', ...DM_SANS, fontSize: 11, weight: '600', activeWeight: '700', uppercase: false, stroke: 2.2, gap: 1,
   },
 };
 
 const nightMarket: Looks = {
   light: {
-    height: 64, radius: 20, padding: 4, background: '#FFFFFF', borderWidth: 1, borderColor: '#D6CFEE',
+    height: 64, radius: 20, padding: 4, background: 'rgba(255,255,255,0.78)', borderWidth: 1, borderColor: '#D6CFEE',
+    blur: { tint: 'light', intensity: 40 },
     active: { fill: 'rgba(11,138,128,0.12)', color: '#0B7A71', radius: 16, borderWidth: 0 },
-    color: '#585274', fontSize: 11, weight: '500', activeWeight: '600', uppercase: false, stroke: 2, gap: 2,
+    color: '#585274', ...INTER, fontSize: 11, weight: '500', activeWeight: '600', uppercase: false, stroke: 2, gap: 2,
   },
-  // The board's bar is rgba(28,22,52,0.78) over a blur; this is that color resting on the background.
+  // The board: rgba(28,22,52,0.78) over a 20px backdrop blur.
   dark: {
-    height: 64, radius: 20, padding: 4, background: '#19132E', borderWidth: 1, borderColor: 'rgba(255,255,255,0.10)',
+    height: 64, radius: 20, padding: 4, background: 'rgba(28,22,52,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.10)',
+    blur: { tint: 'dark', intensity: 40 },
     active: { fill: 'rgba(38,232,216,0.12)', color: '#26E8D8', radius: 16, borderWidth: 0 },
-    color: '#B3ABD3', fontSize: 11, weight: '500', activeWeight: '600', uppercase: false, stroke: 2, gap: 2,
+    color: '#B3ABD3', ...INTER, fontSize: 11, weight: '500', activeWeight: '600', uppercase: false, stroke: 2, gap: 2,
   },
 };
 
@@ -106,14 +117,14 @@ const snackPack: Looks = {
     height: 64, radius: 32, padding: 5, background: INK, borderWidth: 0,
     shadow: { color: '#E4002B', x: 4, y: 4 },
     active: { fill: '#FFD400', color: INK, radius: 27, borderWidth: 0 },
-    color: '#FFFFFF', fontSize: 10, weight: '800', activeWeight: '900', uppercase: true, stroke: 2.6, gap: 1,
+    color: '#FFFFFF', ...RUBIK, fontSize: 10, weight: '800', activeWeight: '900', uppercase: true, stroke: 2.6, gap: 1,
   },
   // On the near-black dark background the black bar needs the yellow outline to stand out.
   dark: {
     height: 64, radius: 32, padding: 5, background: INK, borderWidth: 2.5, borderColor: '#FFD400',
     shadow: { color: '#E4002B', x: 4, y: 4 },
     active: { fill: '#FFD400', color: INK, radius: 27, borderWidth: 0 },
-    color: '#FFFFFF', fontSize: 10, weight: '800', activeWeight: '900', uppercase: true, stroke: 2.6, gap: 1,
+    color: '#FFFFFF', ...RUBIK, fontSize: 10, weight: '800', activeWeight: '900', uppercase: true, stroke: 2.6, gap: 1,
   },
 };
 
@@ -147,10 +158,23 @@ const squiggle: Looks = {
   },
 };
 
-const LOOKS: Record<ThemeId, Looks> = { gumball, diner, nightMarket, stickerBook, snackPack, softPop, squiggle };
+// The originals were drawn one by one; pack themes share a bar made from their palette and shape.
+const LOOKS: Partial<Record<ThemeId, Looks>> = { gumball, diner, nightMarket, stickerBook, snackPack, softPop, squiggle };
+
+function packLook(def: ThemeDef, scheme: 'light' | 'dark'): TabBarLook {
+  const c = def[scheme];
+  const pill = labelled(c.accent, INK);
+  const { line, shadow, glow } = def.shape;
+  return {
+    height: 64, radius: 32, padding: 5, background: c.surface, borderWidth: line, borderColor: c.outline,
+    ...(glow || !shadow ? null : { shadow: { color: c.shadow, x: shadow, y: shadow } }),
+    active: { fill: pill.fill, color: pill.ink, radius: 27 - line, borderWidth: 0 },
+    color: c.text, font: def.type.label, fontSize: 10, weight: '700', activeWeight: '800', uppercase: def.type.uppercase, stroke: 2.4, gap: 1,
+  };
+}
 
 export function tabBarLook(id: ThemeId, scheme: 'light' | 'dark'): TabBarLook {
-  return LOOKS[id][scheme];
+  return LOOKS[id]?.[scheme] ?? packLook(themeById(id), scheme);
 }
 
 /** Distance from the screen's bottom edge to the bar (the boards use 28 on a 34-pt home-indicator inset). */

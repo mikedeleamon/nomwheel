@@ -20,6 +20,7 @@ import { haptic } from '@/lib/haptics';
 import { useHistoryStore } from '@/stores/historyStore';
 import { themeById, type Colors, type ThemeDef } from '@/theme/themes';
 import { usePresetsStore } from '@/stores/presetsStore';
+import { useOwnedLook } from '@/stores/purchaseStore';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 
@@ -109,7 +110,8 @@ export function useSharedSync() {
   const last = useHistoryStore((s) => s.entries[0]);
   const presets = usePresetsStore((s) => s.presets);
   const widgetPreset = useSettingsStore((s) => s.widgetPreset);
-  const look = useSettingsStore((s) => s.look);
+  // Previews don't reach the widget; a look that was refunded falls back to the default.
+  const look = useOwnedLook();
 
   useEffect(() => {
     // The native side skips the write (and the widget reload) when nothing changed.

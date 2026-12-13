@@ -3,13 +3,18 @@
 App Store Connect needs one iPhone set at **6.9"** (1320 × 2868 or 1290 × 2796). Apple scales
 it down for smaller iPhones. iPad is not needed (the app is iPhone-only).
 
-Raw captures live in `docs/app-store/screenshots/`. They are the plain app screens; captions
-(below) can be added on top in any design tool, or uploaded as-is.
+Raw captures live in `docs/app-store/screenshots/`. **Upload the captioned versions in
+`docs/app-store/upload/`**, built from them with:
+
+    python3 scripts/make-store-shots.py
+
+Captions and background colors are set in that script. Run it again after re-capturing.
 
 ## How to capture
 
 1. Build the Release app and install it on an iPhone Pro Max simulator (6.9").
-2. Quit the app, then seed the demo data (made-up places around SF Civic Center):
+2. Quit the app, then seed the demo data (made-up places around SF Civic Center). The seed also
+   sets light mode and the Gumball theme:
    `python3 scripts/seed-screenshots.py <simulator-udid>`
 3. Pin the simulator's location to the same spot and tidy the status bar:
    ```
@@ -20,14 +25,15 @@ Raw captures live in `docs/app-store/screenshots/`. They are the plain app scree
 
 ## The set (in upload order)
 
-| # | Screen | How to get there | Caption idea |
+| # | Screen | How to get there | Shows |
 |---|---|---|---|
 | 1 | Spin tab, Quick spin wheel | Launch | Can't decide? Spin for it. |
 | 2 | Result sheet | Tap Spin, wait for the stop | The wheel has spoken. |
-| 3 | Spin tab, Questions mode | Tap *Questions* in the mode bar | Your mood, budget and distance. |
+| 3 | Questions, first step | Tap *Questions*, pick *Date night*, then tap back | Your mood, budget and distance. |
 | 4 | Spots tab | Spots tab | All your go-to spots, one wheel. |
 | 5 | History tab | History tab | See what you picked, and what you skipped. |
-| 6 | Home Screen widget | Add the medium widget | Spin from your Home Screen. |
+| 6 | Home Screen widget | Long-press the app icon, pick the medium widget size, then drag the icon back from the App Library | Spin from your Home Screen. |
+| 7 | Settings, Theme picker | Settings tab | Pick a look you love. |
 
-Dark mode makes the wheel colors pop; light mode reads better on the store page's white background.
-Pick one and keep the whole set in it.
+The current set is light mode in the Gumball theme (the default). Keep the whole set in one mode
+and one theme; shot 7 is the place to show the others.

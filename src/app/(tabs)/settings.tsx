@@ -1,24 +1,61 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
-import { Alert, Linking, Platform, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { useTabBarClearance } from '@/components/TabBar';
+import Ionicons from '@/components/Icon';
+import { PreviewBar, useEndPreviewOnLeave } from '@/components/PreviewBar';
 import { ScreenTitle } from '@/components/Screen';
+import { ScreenArt } from '@/components/ThemeDecor';
 import { Button, Card, Chip, ChipRow, Segmented, SectionTitle } from '@/components/ui';
-import { ThemePicker } from '@/components/ThemePicker';
-import { STARTER_HOME_SPOTS } from '@/domain/catalog';
+import { MiniWheel } from '@/components/ThemePicker';
+import { missingStarterSpots } from '@/domain/catalog';
 import type { Units } from '@/domain/geo';
 import { widgetPresetOf } from '@/domain/launch';
 import { useAppIconOnLeave } from '@/lib/appIcon';
 import { haptic } from '@/lib/haptics';
 import { placesAvailable } from '@/lib/places';
 import { useLocationStore } from '@/stores/locationStore';
+import { ownedLook, useEntitlements, usePurchaseStore } from '@/stores/purchaseStore';
 import { useHistoryStore } from '@/stores/historyStore';
 import { usePresetsStore } from '@/stores/presetsStore';
 import { useSettingsStore, type SpinLength, type ThemePreference } from '@/stores/settingsStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { makeStyles, spacing, useTheme } from '@/theme';
+import { makeStyles, plate, spacing, THEME_GROUPS, THEMES, themeById, useTheme } from '@/theme';
+
+/** Settings › Theme: the look in use (or being tried on), opening the Looks screen with every look. */
+function LookRow() {
+  const styles = useStyles();
+  const { colors, scheme } = useTheme();
+  const e = useEntitlements();
+  const look = useSettingsStore((s) => s.look);
+  const previewing = usePurchaseStore((s) => s.preview?.look ?? null);
+  const def = themeById(previewing ?? ownedLook(look, e));
+  const group = THEME_GROUPS.find((g) => g.themes.some((d) => d.id === def.id));
+  const owned = e.plus ? 'Every pack is yours.' : e.packs.length ? `You own ${e.packs.length} of 7 packs.` : 'Tap to browse and try them on.';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Theme: ${def.name}, ${group?.name ?? ''}`}
+      accessibilityHint="Opens every look"
+      onPress={() => router.push('/looks')}
+      style={({ pressed }) => pressed && { opacity: 0.85 }}>
+      <Card style={styles.lookRow}>
+        <MiniWheel def={def} scheme={scheme} size={44} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.rowTitle} numberOfLines={1}>
+            {previewing ? `Trying ${def.name}` : def.name}
+          </Text>
+          <Text style={styles.rowHint} numberOfLines={2}>
+            {group?.name}. {THEMES.length} looks in {THEME_GROUPS.length} groups. {owned}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Card>
+    </Pressable>
+  );
+}
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   const styles = useStyles();
@@ -39,7 +76,9 @@ export default function SettingsScreen() {
   const { colors } = useTheme();
   const settings = useSettingsStore();
   useAppIconOnLeave();
+  useEndPreviewOnLeave();
   const { spots, addSpots, resetLearning, clearAll } = useSpotsStore();
+  const missingStarters = missingStarterSpots(spots);
   const historyCount = useHistoryStore((s) => s.entries.length);
   const clearHistory = useHistoryStore((s) => s.clear);
   const presets = usePresetsStore((s) => s.presets);
@@ -60,13 +99,12 @@ export default function SettingsScreen() {
 
   return (
     <View style={styles.root}>
+      <ScreenArt />
       <ScreenTitle title="Settings" />
+      <PreviewBar />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabClearance }]} contentInsetAdjustmentBehavior="automatic">
         <SectionTitle>Theme</SectionTitle>
-        <ThemePicker value={settings.look} onChange={(look) => settings.set({ look })} />
-        {Platform.OS === 'ios' ? (
-          <Text style={[styles.rowHint, { marginTop: spacing.sm }]}>The app icon switches to match when you leave Settings.</Text>
-        ) : null}
+        <LookRow />
 
         <SectionTitle>Appearance</SectionTitle>
         <Segmented<ThemePreference>
@@ -213,11 +251,12 @@ export default function SettingsScreen() {
             phone. Nothing is uploaded anywhere.
           </Text>
           <Button
-            title="Add starter home options"
+            title={missingStarters.length ? 'Add starter home options' : 'Home options added'}
             variant="secondary"
-            icon="home-outline"
+            icon={missingStarters.length ? 'home-outline' : 'checkmark'}
+            disabled={!missingStarters.length}
             onPress={() => {
-              addSpots(STARTER_HOME_SPOTS);
+              addSpots(missingStarters);
               haptic.success();
             }}
           />
@@ -272,12 +311,13 @@ export default function SettingsScreen() {
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   card: { gap: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   rowTitle: { fontSize: 16, fontWeight: '700', color: c.text },
   rowHint: { fontSize: 13, color: c.textMuted, marginTop: 2, lineHeight: 18 },
-  footer: { textAlign: 'center', color: c.textMuted, fontSize: 13, marginTop: spacing.xxl },
+  lookRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  footer: { textAlign: 'center', color: c.textMuted, fontSize: 13, marginTop: spacing.xxl, ...plate(t) },
 }));

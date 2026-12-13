@@ -113,3 +113,9 @@ export const STARTER_HOME_SPOTS: SpotInput[] = [
   { name: 'Breakfast for dinner', type: 'home', cuisines: ['breakfast'], modes: ['home'], favorite: true },
   { name: 'Frozen pizza', type: 'home', cuisines: ['pizza'], modes: ['home'], favorite: true },
 ];
+
+/** The starter options not saved yet (by name), so adding them again never makes duplicates. */
+export function missingStarterSpots(spots: { name: string }[]): SpotInput[] {
+  const names = new Set(spots.map((s) => s.name.trim().toLowerCase()));
+  return STARTER_HOME_SPOTS.filter((s) => !names.has(s.name.toLowerCase()));
+}

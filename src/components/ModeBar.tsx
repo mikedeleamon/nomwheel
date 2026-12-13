@@ -11,7 +11,7 @@ const MODES: { key: SpinMode; label: string; icon: IconName; hint: string }[] = 
   { key: 'quick', label: 'Quick', icon: 'flash', hint: 'All your favorites, no questions' },
   { key: 'questionnaire', label: 'Questions', icon: 'list', hint: 'Answer a few questions to filter the wheel' },
   { key: 'preset', label: 'Presets', icon: 'bookmark', hint: 'One tap: Date night, Lazy Sunday, and more' },
-  { key: 'category', label: 'She picks', icon: 'heart', hint: 'Pick a category, the wheel picks the spot' },
+  { key: 'category', label: 'She picks', icon: 'heart', hint: 'Pick categories, the wheel picks the spot' },
 ];
 
 /** The four ways to build tonight's wheel. */

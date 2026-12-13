@@ -50,9 +50,16 @@ export function useNearbyExtras(plan: NearbyPlan | null) {
       const here = await useLocationStore.getState().locate();
       if (!here) return finish(plan.key, [], 'noLocation');
       try {
-        const found = await nearbyPlaces(plan.query, here, plan.radius, 25);
-        const meals = plan.query ? found : found.filter((p) => !NOT_A_MEAL.includes(p.category ?? ''));
-        const temp = meals.map((p) => placeToTempSpot(p, plan.cuisines));
+        const results = await Promise.allSettled(
+          plan.searches.map(async ({ query, cuisines }) => {
+            const found = await nearbyPlaces(query, here, plan.radius, 25);
+            const meals = query ? found : found.filter((p) => !NOT_A_MEAL.includes(p.category ?? ''));
+            return meals.map((p) => placeToTempSpot(p, cuisines));
+          }),
+        );
+        // One failed search shouldn't lose the others; only all failing is an error.
+        if (results.every((r) => r.status === 'rejected')) return finish(plan.key, [], 'error');
+        const temp = results.map((r) => (r.status === 'fulfilled' ? r.value : []));
         finish(plan.key, chooseNearby(temp, useSpotsStore.getState().spots, plan, here), 'ready');
       } catch {
         finish(plan.key, [], 'error');

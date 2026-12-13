@@ -1,0 +1,170 @@
+{
+  "fieldFriends-sproutPatch": {
+    "choice": "flat",
+    "note": ""
+  },
+  "fieldFriends-zipStripe": {
+    "choice": "flat",
+    "note": ""
+  },
+  "fieldFriends-toasty": {
+    "choice": "flat",
+    "note": ""
+  },
+  "fieldFriends-shellSplash": {
+    "choice": "flat",
+    "note": ""
+  },
+  "fieldFriends-bigNap": {
+    "choice": "flat",
+    "note": ""
+  },
+  "fieldFriends-lullabyPink": {
+    "choice": "flat",
+    "note": ""
+  },
+  "highSeas-strawSail": {
+    "choice": "flat",
+    "note": "add a bow similar to what was on the detailed version but make sure it's flat"
+  },
+  "highSeas-tangerineChart": {
+    "choice": "flat",
+    "note": "add map elements from the bottom of the detailed option but keep it flat"
+  },
+  "highSeas-galleyFlame": {
+    "choice": "flat",
+    "note": ""
+  },
+  "highSeas-blossomSnow": {
+    "choice": "flat",
+    "note": ""
+  },
+  "highSeas-midnightTide": {
+    "choice": "flat",
+    "note": ""
+  },
+  "scrollShadow-sunsetDash": {
+    "choice": "detailed",
+    "note": ""
+  },
+  "scrollShadow-indigoStatic": {
+    "choice": "flat",
+    "note": "give the lighting a little glow"
+  },
+  "scrollShadow-petalPunch": {
+    "choice": "flat",
+    "note": "add sakura flowers but keep them flat"
+  },
+  "scrollShadow-quietSlate": {
+    "choice": "flat",
+    "note": ""
+  },
+  "scrollShadow-crowDusk": {
+    "choice": "detailed",
+    "note": "flatten the elements on this theme"
+  },
+  "scrollShadow-duneDrift": {
+    "choice": "flat",
+    "note": ""
+  },
+  "fullPower-dawnDrills": {
+    "choice": "flat",
+    "note": ""
+  },
+  "fullPower-goldenSurge": {
+    "choice": "detailed",
+    "note": ""
+  },
+  "fullPower-bluePride": {
+    "choice": "flat",
+    "note": ""
+  },
+  "fullPower-greenSage": {
+    "choice": "detailed",
+    "note": "flatten the elements here"
+  },
+  "fullPower-violetFrost": {
+    "choice": "flat",
+    "note": ""
+  },
+  "fullPower-pinkSteam": {
+    "choice": "detailed",
+    "note": ""
+  },
+  "sugarParlor-cherryRibbon": {
+    "choice": "flat",
+    "note": ""
+  },
+  "sugarParlor-cloudCream": {
+    "choice": "flat",
+    "note": ""
+  },
+  "sugarParlor-strawberryMilk": {
+    "choice": "flat",
+    "note": ""
+  },
+  "sugarParlor-mischiefPlum": {
+    "choice": "flat",
+    "note": ""
+  },
+  "sugarParlor-custardDrip": {
+    "choice": "flat",
+    "note": ""
+  },
+  "sugarParlor-lilyPond": {
+    "choice": "flat",
+    "note": "replace the dots with water similar to the detailed version but keep it flat"
+  },
+  "moonBlossom-wisteriaHour": {
+    "choice": "flat",
+    "note": ""
+  },
+  "moonBlossom-stillWater": {
+    "choice": "flat",
+    "note": "the strokes in the waves should resemble Seigaiha/Kanzemizu"
+  },
+  "moonBlossom-thunderhead": {
+    "choice": "flat",
+    "note": "no rain just the thunder"
+  },
+  "moonBlossom-hearthFlame": {
+    "choice": "detailed",
+    "note": ""
+  },
+  "moonBlossom-flutterGarden": {
+    "choice": "detailed",
+    "note": "flatten this"
+  },
+  "moonBlossom-charcoalDawn": {
+    "choice": "detailed",
+    "note": ""
+  },
+  "starlightCharm-silverCrescent": {
+    "choice": "flat",
+    "note": ""
+  },
+  "starlightCharm-aquaMist": {
+    "choice": "flat",
+    "note": ""
+  },
+  "starlightCharm-shrineScarlet": {
+    "choice": "flat",
+    "note": ""
+  },
+  "starlightCharm-evergreenRose": {
+    "choice": "flat",
+    "note": ""
+  },
+  "starlightCharm-sweetheartGold": {
+    "choice": "detailed",
+    "note": "flatten this design"
+  },
+  "starlightCharm-midnightGala": {
+    "choice": "flat",
+    "note": ""
+  },
+  "highSeas-greenSteel": {
+    "choice": "detailed",
+    "note": "flatten the detailed version"
+  }
+}

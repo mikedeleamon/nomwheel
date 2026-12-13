@@ -2,11 +2,32 @@ import { Canvas, Path } from '@shopify/react-native-skia';
 import { Image, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
+import { PACK_ART } from '@/theme/packArt';
+import type { PackThemeId } from '@/theme/packs';
 
 // Theme ornaments (ThemeDef.decor). All decorative: hidden from VoiceOver, never take touches.
 
 const SQUIGGLE_HEADER = require('../../assets/decor/squiggle-header.png');
 const SQUIGGLE_RESULT = require('../../assets/decor/squiggle-result.png');
+
+/**
+ * A pack theme's drawing, filling the screen behind everything else. Place it first in a screen's
+ * outer view.
+ */
+export function ScreenArt() {
+  const { def, scheme } = useTheme();
+  if (def.decor !== 'art') return null;
+  // The image sits in its own box: percentage sizes would otherwise leave out the screen's padding.
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={StyleSheet.absoluteFill}>
+      <Image source={PACK_ART[def.id as PackThemeId][scheme]} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+    </View>
+  );
+}
 
 /** Behind a screen title, from the top edge of the screen (90s Squiggle). */
 export function TitleBackdrop() {
@@ -93,6 +114,7 @@ export function Starburst({ size }: { size: number }) {
 export function ResultBackdrop() {
   const { def } = useTheme();
   const { width } = useWindowDimensions();
+  if (def.decor === 'art') return <ScreenArt />;
   if (def.decor !== 'squiggle') return null;
   return (
     <Image

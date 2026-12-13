@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 import { useAppIconLaunchSync } from '@/lib/appIcon';
 import { useSharedSync, useSiriLaunches } from '@/lib/launch';
 import { useLocationStore } from '@/stores/locationStore';
+import { usePurchasesSync } from '@/stores/purchaseStore';
 import { useTheme } from '@/theme';
 
 export default function RootLayout() {
@@ -13,6 +14,7 @@ export default function RootLayout() {
   useSiriLaunches();
   useSharedSync();
   useAppIconLaunchSync();
+  usePurchasesSync();
 
   // Refresh the position on launch and on return to the app, if location is already allowed.
   // Never prompts: the prompt comes the first time a feature needs it.
@@ -58,10 +60,12 @@ export default function RootLayout() {
         <Stack.Screen name="questionnaire" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="category" options={{ presentation: 'modal', title: 'She picks' }} />
         <Stack.Screen name="presets" options={{ title: 'Presets', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="looks" options={{ title: 'Looks', headerBackTitle: 'Settings' }} />
         <Stack.Screen name="preset/[id]" options={{ presentation: 'modal', title: 'Preset' }} />
         <Stack.Screen name="history/[id]" options={{ presentation: 'modal', title: 'Pick' }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="siri" options={{ presentation: 'modal', title: 'Siri & widget' }} />
+        <Stack.Screen name="plus" options={{ presentation: 'modal', headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

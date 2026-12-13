@@ -7,8 +7,13 @@
 //   hubText on hub
 // `primary` is a fill color and may be too light to read as text: use `primaryInk` for text and icons.
 // Wheel slice labels use `wheelInk` (same order as `wheel`) or pick black/white automatically.
+//
+// The seven originals are written out here; the theme packs are built from seed colors (packs.ts).
 
-export type ThemeId = 'gumball' | 'diner' | 'nightMarket' | 'stickerBook' | 'snackPack' | 'softPop' | 'squiggle';
+import { PACKS, type Pack, type PackThemeId, type ThemeSeed } from './packs';
+import { derivePalette } from './palette';
+
+export type ThemeId = 'gumball' | 'diner' | 'nightMarket' | 'stickerBook' | 'snackPack' | 'softPop' | 'squiggle' | PackThemeId;
 
 export interface Colors {
   background: string;
@@ -70,7 +75,7 @@ export interface Typography {
 }
 
 /** Theme-specific ornament: see components/ThemeDecor.tsx. */
-export type Decor = 'none' | 'checker' | 'neon' | 'tape' | 'starburst' | 'squiggle';
+export type Decor = 'none' | 'checker' | 'neon' | 'tape' | 'starburst' | 'squiggle' | 'art';
 
 export interface ThemeDef {
   id: ThemeId;
@@ -522,8 +527,33 @@ const squiggle: ThemeDef = {
   decor: 'squiggle',
 };
 
-/** In Settings order. */
-export const THEMES: ThemeDef[] = [gumball, diner, nightMarket, stickerBook, snackPack, softPop, squiggle];
+// ---------------------------------------------------------------- Theme packs
+
+function packTheme(pack: Pack, seed: ThemeSeed): ThemeDef {
+  return {
+    id: seed.id,
+    name: seed.name,
+    tagline: seed.tagline,
+    light: derivePalette(seed, 'light'),
+    dark: derivePalette(seed, 'dark'),
+    shape: pack.shape,
+    type: { display: pack.font, label: pack.labelFont ?? pack.font, ...pack.type, titleEffect: 'none' },
+    decor: 'art',
+  };
+}
+
+export interface ThemeGroup {
+  id: string;
+  name: string;
+  themes: ThemeDef[];
+}
+
+/** In Settings order: the originals, then each pack. */
+export const THEME_GROUPS: ThemeGroup[] = [
+  { id: 'originals', name: 'Originals', themes: [gumball, diner, nightMarket, stickerBook, snackPack, softPop, squiggle] },
+  ...PACKS.map((pack) => ({ id: pack.id, name: pack.name, themes: pack.themes.map((seed) => packTheme(pack, seed)) })),
+];
+export const THEMES: ThemeDef[] = THEME_GROUPS.flatMap((g) => g.themes);
 export const DEFAULT_THEME: ThemeId = 'gumball';
 
 export function themeById(id: string | undefined): ThemeDef {

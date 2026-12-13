@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TitleBackdrop, TitleRule } from '@/components/ThemeDecor';
-import { display, makeStyles, spacing, type Theme } from '@/theme';
+import { display, makeStyles, overArt, spacing, type Theme } from '@/theme';
 
 /** Large-title header used at the top of each tab, dressed in the theme's font and ornaments. */
 export function ScreenTitle({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
@@ -33,8 +33,8 @@ function titleEffect(c: Theme['colors'], t: Theme) {
     case 'glow':
       return { color: c.primary, textShadowColor: c.shadow, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14 };
     default:
-      // Over the squiggle art, a halo in the background color keeps the title crisp.
-      return t.def.decor === 'squiggle'
+      // Over background art, a halo in the background color keeps the title crisp.
+      return t.def.decor === 'squiggle' || t.def.decor === 'art'
         ? { color: c.text, textShadowColor: c.background, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 6 }
         : { color: c.text };
   }
@@ -49,5 +49,5 @@ const useStyles = makeStyles((c, t) => ({
     gap: spacing.md,
   },
   title: { ...display(t, 36), letterSpacing: t.type.display ? 0 : -0.5, ...titleEffect(c, t) },
-  subtitle: { fontSize: 15, fontWeight: '600', color: c.textMuted, marginTop: 2 },
+  subtitle: { fontSize: 15, fontWeight: '600', color: c.textMuted, marginTop: 2, ...overArt(t) },
 }));

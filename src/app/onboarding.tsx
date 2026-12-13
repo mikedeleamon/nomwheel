@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/Logo';
 import { Button, type IconName } from '@/components/ui';
-import { STARTER_HOME_SPOTS, spotEmoji } from '@/domain/catalog';
+import { missingStarterSpots, STARTER_HOME_SPOTS, spotEmoji } from '@/domain/catalog';
 import { haptic } from '@/lib/haptics';
 import { ADD_SPOT_ROUTE, placesAvailable } from '@/lib/places';
 import { useLocationStore } from '@/stores/locationStore';
@@ -144,8 +144,7 @@ function FirstSpots() {
   const addSpots = useSpotsStore((s) => s.addSpots);
   const favorites = spots.filter((s) => s.favorite).length;
   const ready = favorites >= 2;
-  const names = new Set(spots.map((s) => s.name.toLowerCase()));
-  const missingStarters = STARTER_HOME_SPOTS.filter((s) => !names.has(s.name.toLowerCase()));
+  const missingStarters = missingStarterSpots(spots);
 
   return (
     <>

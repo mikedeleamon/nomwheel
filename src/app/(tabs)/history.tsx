@@ -5,12 +5,13 @@ import { useMemo } from 'react';
 import { Pressable, SectionList, Text, View } from 'react-native';
 
 import { ScreenTitle } from '@/components/Screen';
+import { ScreenArt } from '@/components/ThemeDecor';
 import { Button, Card, EmptyState, SectionTitle } from '@/components/ui';
 import { cuisineLabel, spotEmoji } from '@/domain/catalog';
 import { groupByDay, historyStats, type HistoryEntry } from '@/domain/history';
 import { useHistoryStore } from '@/stores/historyStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { display, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
+import { display, makeStyles, outlined, plate, radius, spacing, useTheme } from '@/theme';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -37,6 +38,7 @@ export default function HistoryScreen() {
   if (!entries.length) {
     return (
       <View style={styles.root}>
+        <ScreenArt />
         <ScreenTitle title="History" />
         <EmptyState
           emoji="🧾"
@@ -116,6 +118,7 @@ export default function HistoryScreen() {
 
   return (
     <View style={styles.root}>
+      <ScreenArt />
       <ScreenTitle title="History" subtitle={`${stats.total} ${stats.total === 1 ? 'decision' : 'decisions'} made`} />
       <SectionList
         contentInsetAdjustmentBehavior="automatic"
@@ -170,6 +173,7 @@ const useStyles = makeStyles((c, t) => ({
     color: c.text,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
+    ...plate(t, 'flex-start'),
   },
   entry: {
     flexDirection: 'row',
