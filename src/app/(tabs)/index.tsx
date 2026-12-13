@@ -1,22 +1,24 @@
+import { AddSpotButton } from '@/components/AddSpotButton';
 import { useTabBarClearance } from '@/components/TabBar';
 import Ionicons from '@/components/Icon';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Alert, Linking, Pressable, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Alert, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { Logo } from '@/components/Logo';
 import { ModeBar, type SpinMode } from '@/components/ModeBar';
+import { SpinPreviewBar, usePreviewSpin } from '@/components/PreviewBar';
 import { ScreenTitle } from '@/components/Screen';
 import { Button, Card, Chip, SectionTitle } from '@/components/ui';
-import { Tape } from '@/components/ThemeDecor';
-import { sliceColors, Wheel, type SpinFeel, type WheelHandle } from '@/components/Wheel';
+import { ScreenArt, Tape } from '@/components/ThemeDecor';
+import { SETTLE_MS, sliceColors, Wheel, type SpinFeel, type WheelHandle } from '@/components/Wheel';
 import { STARTER_HOME_SPOTS, spotEmoji } from '@/domain/catalog';
 import {
   answersFor,
   answersSummary,
   candidates,
-  categoryLabel,
+  categoriesLabel,
   criteriaLabel,
   loosenings,
   nearbyPlan,
@@ -24,15 +26,17 @@ import {
 } from '@/domain/filters';
 import { landingAngle, layoutSegments, pickWinner, planSpin, settleDegrees } from '@/domain/wheel';
 import { haptic } from '@/lib/haptics';
+import { FoldPanes, useAdaptiveLayout, usePanePadding, WHEEL_MAX_EXPANDED } from '@/lib/layout';
 import { retryNearby, useNearbyExtras } from '@/lib/nearby';
 import { ADD_SPOT_ROUTE, isNearbyId, placesAvailable } from '@/lib/places';
 import { sfx } from '@/lib/sound';
 import { useHere, useLocationStore } from '@/stores/locationStore';
 import { usePresetsStore } from '@/stores/presetsStore';
+import { usePurchaseStore } from '@/stores/purchaseStore';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { display, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
+import { display, makeStyles, outlined, overArt, plate, radius, spacing, useTheme } from '@/theme';
 
 /** Widget / Siri spins: a beat to see the wheel before it goes. */
 const AUTO_SPIN_DELAY_MS = 700;
@@ -45,12 +49,15 @@ const MIN_TICK_HAPTIC_GAP_MS = 60;
 const WEAK_FLICK_HINT_MS = 2500;
 /** Wheel speed (deg/s) at which ticks reach full strength. */
 const FULL_TICK_SPEED = 1200;
+/** Slack after a spin's planned end before the result shows anyway. */
+const SPIN_GRACE_MS = 400;
 
 export default function SpinScreen() {
   const styles = useStyles();
+  usePreviewSpin();
   const tabClearance = useTabBarClearance();
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const layout = useAdaptiveLayout();
   const reduceMotion = useReducedMotion();
   const spinLength = useSettingsStore((s) => s.spinLength);
   const surprise = useSettingsStore((s) => s.surprise);
@@ -79,10 +86,15 @@ export default function SpinScreen() {
 
   // What can go on the wheel: matching saved spots plus any ✨ new places from Maps.
   const saved = useMemo(() => candidates(spots, criteria, presets, here), [spots, criteria, presets, here]);
-  const savedCount = saved.filter((sp) => !savedTonight.includes(sp.id)).length;
+  const planned = saved.filter((sp) => !savedTonight.includes(sp.id));
+  const savedCount = planned.length;
+  const savedCuisines = [...new Set(planned.flatMap((sp) => sp.cuisines))].sort().join(',');
   const plan = useMemo(
-    () => (placesAvailable ? nearbyPlan(criteria, presets, { surprise, saved: savedCount }) : null),
-    [criteria, presets, surprise, savedCount],
+    () =>
+      placesAvailable
+        ? nearbyPlan(criteria, presets, { surprise, saved: savedCount, savedCuisines: savedCuisines.split(',') })
+        : null,
+    [criteria, presets, surprise, savedCount, savedCuisines],
   );
   useNearbyExtras(plan);
   const pool = useMemo(() => [...saved, ...extras], [saved, extras]);
@@ -152,11 +164,16 @@ export default function SpinScreen() {
       const settle = reduceMotion ? 0 : settleDegrees(winner.sweep);
       const final = session.finalSpin;
 
+      // Spent as the wheel starts, so closing the app mid-spin doesn't give the free spin back.
+      usePurchaseStore.getState().spendPreviewSpin();
       setSpinning(true);
       setWeakFlick(false);
       haptic.light();
       AccessibilityInfo.announceForAccessibility(final ? 'Final spin. Spinning…' : 'Spinning…');
-      await wheel.spin(plan, settle);
+      // Opening or closing the phone mid-spin moves the wheel to another pane (a new wheel), and the old
+      // one's animation never reports back. The result still lands when the spin would have ended.
+      const longest = plan.durationMs + (settle > 0 ? SETTLE_MS : 0) + SPIN_GRACE_MS;
+      await Promise.race([wheel.spin(plan, settle), new Promise<void>((r) => setTimeout(r, longest))]);
       sfx.land();
       haptic.heavy();
       wheel.reveal(winner.spotId);
@@ -227,7 +244,7 @@ export default function SpinScreen() {
   const shownMode: SpinMode = presetPicker ? 'preset' : criteria.kind;
   const answers = answersFor(criteria, presets);
   const activePreset = criteria.kind === 'preset' ? presets.find((p) => p.id === criteria.presetId) : undefined;
-  const wheelSize = Math.min(width - spacing.lg * 2, 360);
+  const compactWheel = Math.min(layout.width - layout.edge.left - layout.edge.right, 360);
   const rejected = session?.rejections.length ?? 0;
   const final = !!session?.finalSpin;
   const favoriteCount = spots.filter((s) => s.favorite).length;
@@ -240,7 +257,7 @@ export default function SpinScreen() {
     }
     if (criteria.kind === 'category') {
       return {
-        text: `Only ${categoryLabel(criteria.category)} spots`,
+        text: `She picked ${categoriesLabel(criteria.categories)}`,
         action: { label: 'Change', onPress: () => guard(() => router.push('/category')) },
       };
     }
@@ -270,8 +287,10 @@ export default function SpinScreen() {
     </ScrollView>
   );
 
+  // Once iOS won't ask again, searching again can't help: only Settings can turn location on.
+  const locationBlocked = nearbyStatus === 'noLocation' && locationStatus === 'denied' && !canAskLocation;
   const locationButton =
-    nearbyStatus === 'noLocation' && locationStatus === 'denied' && !canAskLocation ? (
+    locationBlocked ? (
       <Button title="Turn on location in Settings" variant="secondary" icon="settings-outline" onPress={() => Linking.openSettings()} />
     ) : (
       <Button title="Try again" variant="secondary" icon="refresh" onPress={retryNearby} />
@@ -291,8 +310,17 @@ export default function SpinScreen() {
               ? 'No new places nearby match.'
               : 'On. New places nearby join the wheel.';
 
+  const setSurprise = (on: boolean) => {
+    haptic.select();
+    setSettings({ surprise: on });
+  };
+  // The whole card toggles, not just the switch. VoiceOver skips it and reads the switch itself.
   const surpriseRow = placesAvailable ? (
-    <View style={styles.surpriseRow}>
+    <Pressable
+      accessible={false}
+      disabled={spinning}
+      onPress={() => setSurprise(!surprise)}
+      style={({ pressed }) => [styles.surpriseRow, pressed && { opacity: 0.7 }]}>
       <Text style={styles.surpriseEmoji}>✨</Text>
       <View style={{ flex: 1 }}>
         <Text style={styles.surpriseTitle}>Surprise me</Text>
@@ -300,21 +328,22 @@ export default function SpinScreen() {
       </View>
       {surprise && nearbyStatus === 'loading' ? <ActivityIndicator color={colors.primaryInk} /> : null}
       {surprise && (nearbyStatus === 'noLocation' || nearbyStatus === 'error') ? (
-        <Pressable onPress={retryNearby} hitSlop={10} accessibilityRole="button" accessibilityLabel="Try finding new places again">
-          <Ionicons name="refresh" size={20} color={colors.primaryInk} />
+        <Pressable
+          onPress={locationBlocked ? () => Linking.openSettings() : retryNearby}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={locationBlocked ? 'Turn on location in Settings' : 'Try finding new places again'}>
+          <Ionicons name={locationBlocked ? 'settings-outline' : 'refresh'} size={20} color={colors.primaryInk} />
         </Pressable>
       ) : null}
       <Switch
         value={surprise}
         disabled={spinning}
-        onValueChange={(v) => {
-          haptic.select();
-          setSettings({ surprise: v });
-        }}
+        onValueChange={setSurprise}
         trackColor={{ true: colors.primary }}
         accessibilityLabel="Surprise me: add new places nearby"
       />
-    </View>
+    </Pressable>
   ) : null;
 
   const tooFew = () => {
@@ -339,8 +368,8 @@ export default function SpinScreen() {
           : `No contest: it’s ${pool[0].name}. Star another spot to give the wheel a real choice.`
         : criteria.kind === 'category'
           ? n === 0
-            ? `You don’t have any ${categoryLabel(criteria.category)} spots saved.`
-            : `${pool[0].name} is your only ${categoryLabel(criteria.category)} spot.`
+            ? `You don’t have any spots saved for ${categoriesLabel(criteria.categories)}.`
+            : `${pool[0].name} is your only spot for ${categoriesLabel(criteria.categories)}.`
           : n === 0
             ? 'Loosen a filter to put spots back on the wheel.'
             : `It’s ${pool[0].name}, unless you loosen a filter.`;
@@ -390,7 +419,7 @@ export default function SpinScreen() {
           />
         ))}
         {criteria.kind === 'category' ? (
-          <Button title="Pick another category" variant="secondary" icon="grid-outline" onPress={() => router.push('/category')} />
+          <Button title="Change categories" variant="secondary" icon="grid-outline" onPress={() => router.push('/category')} />
         ) : null}
         {criteria.kind !== 'quick' ? (
           <Button title="Back to Quick spin" variant="ghost" icon="flash-outline" onPress={() => setCriteria({ kind: 'quick' })} />
@@ -451,123 +480,237 @@ export default function SpinScreen() {
 
   // ---- Screen ----
 
-  return (
-    <View style={styles.root}>
-      <ScreenTitle title="Nomwheel" subtitle="Where are we eating?" right={<Logo size={44} />} />
+  const ready = spots.length > 0 && pool.length >= 2;
+  const loadingNearby = pool.length < 2 && nearbyStatus === 'loading' && !!plan;
+
+  const status = (
+    <View style={styles.status}>
+      {final ? (
+        <View style={styles.finalBanner} accessibilityRole="alert">
+          <Text style={styles.finalText}>🔒 Final spin. No take-backs.</Text>
+        </View>
+      ) : (
+        <Text style={styles.statusText}>
+          {segments.length} slices
+          {extras.length ? ` · ${extras.length} new nearby` : ''}
+          {rejected ? ` · ${rejected} ${rejected === 1 ? 'rejection' : 'rejections'}` : ''}
+        </Text>
+      )}
+    </View>
+  );
+
+  const wheel = (size: number) =>
+    segments.length >= 2 ? (
+      <View style={styles.wheelWrap}>
+        <Wheel
+          ref={wheelRef}
+          segments={segments}
+          labels={labels}
+          size={size}
+          disabled={spinning}
+          onTick={onTick}
+          onSpinRequest={spin}
+          onWeakFlick={onWeakFlick}
+          onHoldChange={setWheelHeld}
+          accessibilityLabel={`Wheel with ${segments.length} slices: ${labels.map((l) => l.text).join(', ')}`}
+        />
+        <Tape style={{ top: 44, left: size * 0.02, transform: [{ rotate: '-40deg' }] }} />
+        <Tape style={{ bottom: 18, right: size * 0.02, transform: [{ rotate: '-40deg' }] }} />
+      </View>
+    ) : (
+      <View style={{ height: size }} />
+    );
+
+  const spinActions = (
+    <>
+      <Button
+        title={spinning ? 'Spinning…' : final ? 'Final spin' : 'Spin'}
+        icon={final ? 'lock-closed' : 'sync'}
+        disabled={spinning}
+        onPress={() => spin(0)}
+        style={styles.cta}
+      />
+      <Text style={[styles.hint, weakFlick && styles.hintStrong]} accessibilityLiveRegion="polite">
+        {weakFlick ? 'Give it a real flick! A gentle push doesn’t count.' : 'Tap the wheel, or grab it and flick.'}
+      </Text>
+      {rejected > 0 && !spinning ? <Button title="Start over" variant="ghost" icon="refresh" onPress={reset} /> : null}
+    </>
+  );
+
+  const hero = (withLogo: boolean) => (
+    <View style={styles.hero}>
+      {withLogo ? <Logo size={180} /> : null}
+      <Text style={styles.heroTitle}>Add a few spots</Text>
+      <Text style={styles.heroBody}>Restaurants, cuisines, or stay-home options. Each one becomes a slice.</Text>
+      <Button title="Add a spot" icon="add" onPress={() => router.push(ADD_SPOT_ROUTE)} style={styles.cta} />
+      <Button
+        title="Add starter home options"
+        variant="secondary"
+        icon="home-outline"
+        onPress={() => {
+          addSpots(STARTER_HOME_SPOTS);
+          haptic.success();
+        }}
+        style={styles.ctaSmall}
+      />
+    </View>
+  );
+
+  const setup = (
+    <>
+      <ModeBar value={shownMode} onSelect={onMode} disabled={spinning} />
+      {presetRow}
+      {shownMode === 'preset' && criteria.kind !== 'preset' ? (
+        <Text style={styles.summary}>Pick a preset to build the wheel.</Text>
+      ) : (
+        <View style={styles.summaryRow}>
+          <Text style={styles.summary} numberOfLines={2}>
+            {summary.text}
+          </Text>
+          {summary.action && !spinning ? (
+            <Pressable onPress={summary.action.onPress} hitSlop={10} accessibilityRole="button">
+              <Text style={styles.summaryAction}>{summary.action.label}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
+      {surpriseRow}
+      {loadingNearby ? (
+        <Card style={styles.tooFew}>
+          <ActivityIndicator color={colors.primaryInk} />
+          <Text style={[styles.tooFewBody, { textAlign: 'center' }]}>Finding places nearby…</Text>
+        </Card>
+      ) : pool.length < 2 ? (
+        tooFew()
+      ) : null}
+    </>
+  );
+
+  const title = <ScreenTitle title="Nomwheel" subtitle="Where are we eating?" right={<AddSpotButton disabled={spinning} />} />;
+
+  // Phone, or the Duo folded: one scrolling column.
+  const compact = (
+    <>
+      {title}
+      <SpinPreviewBar />
       {/* iOS scrolls natively even while the wheel holds the touch, so lock it while a finger is on the wheel. */}
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: tabClearance }]}
+        contentContainerStyle={[styles.content, { paddingLeft: layout.edge.left, paddingRight: layout.edge.right, paddingBottom: tabClearance }]}
         contentInsetAdjustmentBehavior="automatic"
         scrollEnabled={!spinning && !wheelHeld}>
         {spots.length === 0 ? (
-          <View style={styles.hero}>
-            <Logo size={180} />
-            <Text style={styles.heroTitle}>Add a few spots</Text>
-            <Text style={styles.heroBody}>Restaurants, cuisines, or stay-home options. Each one becomes a slice.</Text>
-            <Button title="Add a spot" icon="add" onPress={() => router.push(ADD_SPOT_ROUTE)} style={styles.cta} />
-            <Button
-              title="Add starter home options"
-              variant="secondary"
-              icon="home-outline"
-              onPress={() => {
-                addSpots(STARTER_HOME_SPOTS);
-                haptic.success();
-              }}
-              style={styles.ctaSmall}
-            />
-          </View>
+          hero(true)
         ) : (
           <>
-            <ModeBar value={shownMode} onSelect={onMode} disabled={spinning} />
-            {presetRow}
-            {shownMode === 'preset' && criteria.kind !== 'preset' ? (
-              <Text style={styles.summary}>Pick a preset to build the wheel.</Text>
-            ) : (
-              <View style={styles.summaryRow}>
-                <Text style={styles.summary} numberOfLines={2}>
-                  {summary.text}
-                </Text>
-                {summary.action && !spinning ? (
-                  <Pressable onPress={summary.action.onPress} hitSlop={10} accessibilityRole="button">
-                    <Text style={styles.summaryAction}>{summary.action.label}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            )}
-
-            {surpriseRow}
-
-            {pool.length < 2 && nearbyStatus === 'loading' && plan ? (
-              <Card style={styles.tooFew}>
-                <ActivityIndicator color={colors.primaryInk} />
-                <Text style={[styles.tooFewBody, { textAlign: 'center' }]}>Finding places nearby…</Text>
-              </Card>
-            ) : pool.length < 2 ? (
-              tooFew()
-            ) : (
+            {setup}
+            {ready ? (
               <>
-                <View style={styles.status}>
-                  {final ? (
-                    <View style={styles.finalBanner} accessibilityRole="alert">
-                      <Text style={styles.finalText}>🔒 Final spin. No take-backs.</Text>
-                    </View>
-                  ) : (
-                    <Text style={styles.statusText}>
-                      {segments.length} slices
-                      {extras.length ? ` · ${extras.length} new nearby` : ''}
-                      {rejected ? ` · ${rejected} ${rejected === 1 ? 'rejection' : 'rejections'}` : ''}
-                    </Text>
-                  )}
-                </View>
-
-                {segments.length >= 2 ? (
-                  <View style={styles.wheelWrap}>
-                    <Wheel
-                      ref={wheelRef}
-                      segments={segments}
-                      labels={labels}
-                      size={wheelSize}
-                      disabled={spinning}
-                      onTick={onTick}
-                      onSpinRequest={spin}
-                      onWeakFlick={onWeakFlick}
-                      onHoldChange={setWheelHeld}
-                      accessibilityLabel={`Wheel with ${segments.length} slices: ${labels.map((l) => l.text).join(', ')}`}
-                    />
-                    <Tape style={{ top: 44, left: wheelSize * 0.02, transform: [{ rotate: '-40deg' }] }} />
-                    <Tape style={{ bottom: 18, right: wheelSize * 0.02, transform: [{ rotate: '-40deg' }] }} />
-                  </View>
-                ) : (
-                  <View style={{ height: wheelSize }} />
-                )}
-
-                <Button
-                  title={spinning ? 'Spinning…' : final ? 'Final spin' : 'Spin'}
-                  icon={final ? 'lock-closed' : 'sync'}
-                  disabled={spinning}
-                  onPress={() => spin(0)}
-                  style={styles.cta}
-                />
-                <Text style={[styles.hint, weakFlick && styles.hintStrong]} accessibilityLiveRegion="polite">
-                  {weakFlick ? 'Give it a real flick! A gentle push doesn’t count.' : 'Tap the wheel, or grab it and flick.'}
-                </Text>
-                {rejected > 0 && !spinning ? (
-                  <Button title="Start over" variant="ghost" icon="refresh" onPress={reset} />
-                ) : null}
-
+                {status}
+                {wheel(compactWheel)}
+                {spinActions}
                 {sliceList}
               </>
-            )}
+            ) : null}
           </>
         )}
       </ScrollView>
+    </>
+  );
+
+  // Open: the wheel and Spin get the left pane, the setup scrolls on the right.
+  const wheelPane = (
+    <WheelPane
+      title={title}
+      status={ready ? status : null}
+      wheel={ready ? wheel : null}
+      empty={<Logo size={180} />}
+      footer={ready ? spinActions : null}
+      bottom={layout.insets.bottom + spacing.lg}
+    />
+  );
+  const controlsPane = (
+    <ControlsPane
+      top={layout.insets.top + spacing.lg}
+      bottom={tabClearance}
+      scrollEnabled={!spinning}>
+      {spots.length === 0 ? (
+        <View style={styles.centerFill}>{hero(false)}</View>
+      ) : (
+        <>
+          {setup}
+          {ready ? sliceList : null}
+        </>
+      )}
+    </ControlsPane>
+  );
+
+  return (
+    <View style={styles.root}>
+      <ScreenArt />
+      <FoldPanes layout={layout} compact={compact} first={wheelPane} second={controlsPane} />
     </View>
+  );
+}
+
+/** The wheel's pane on a big display: as big a wheel as the pane allows. */
+function WheelPane({
+  title,
+  status,
+  wheel,
+  empty,
+  footer,
+  bottom,
+}: {
+  title: ReactNode;
+  status: ReactNode;
+  wheel: ((size: number) => ReactNode) | null;
+  empty: ReactNode;
+  footer: ReactNode;
+  bottom: number;
+}) {
+  const styles = useStyles();
+  const pad = usePanePadding();
+  const [area, setArea] = useState<{ width: number; height: number } | null>(null);
+  // The wheel draws 14pt of pointer above its disc, and its wrapper adds a small margin above and below.
+  const size = area ? Math.floor(Math.min(area.width, area.height - 14 - spacing.sm * 2, WHEEL_MAX_EXPANDED)) : 0;
+  return (
+    <View style={{ flex: 1, paddingBottom: bottom }}>
+      {title}
+      <SpinPreviewBar />
+      <View style={[{ flex: 1 }, pad]}>
+        {status}
+        <View style={styles.wheelArea} onLayout={(e) => setArea(e.nativeEvent.layout)}>
+          {wheel ? (size > 0 ? wheel(size) : null) : empty}
+        </View>
+        {footer}
+      </View>
+    </View>
+  );
+}
+
+/** The setup's pane on a big display: a scrolling column, clear of the fold and the rail. */
+function ControlsPane({
+  top,
+  bottom,
+  scrollEnabled,
+  children,
+}: {
+  top: number;
+  bottom: number;
+  scrollEnabled: boolean;
+  children: ReactNode;
+}) {
+  const pad = usePanePadding();
+  return (
+    <ScrollView scrollEnabled={scrollEnabled} contentContainerStyle={[pad, { flexGrow: 1, paddingTop: top, paddingBottom: bottom }]}>
+      {children}
+    </ScrollView>
   );
 }
 
 const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
-  content: { padding: spacing.lg, paddingTop: 0, paddingBottom: spacing.xxl },
+  content: { paddingTop: 0, paddingBottom: spacing.xxl },
   hero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   heroTitle: { ...display(t, 22), color: c.text, textAlign: 'center', marginTop: spacing.lg },
   heroBody: { fontSize: 15, color: c.textMuted, textAlign: 'center', lineHeight: 21, paddingHorizontal: spacing.lg },
@@ -575,13 +718,13 @@ const useStyles = makeStyles((c, t) => ({
   ctaSmall: { alignSelf: 'stretch' },
   presetRow: { gap: spacing.sm, paddingTop: spacing.md },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  summary: { flex: 1, fontSize: 14, color: c.textMuted, fontWeight: '600', marginTop: spacing.md },
-  summaryAction: { fontSize: 15, color: c.primaryInk, fontWeight: '800', marginTop: spacing.md },
+  summary: { flex: 1, fontSize: 14, color: c.textMuted, fontWeight: '600', marginTop: spacing.md, ...overArt(t) },
+  summaryAction: { fontSize: 15, color: c.primaryInk, fontWeight: '800', marginTop: spacing.md, ...overArt(t) },
   tooFew: { gap: spacing.sm, marginTop: spacing.lg },
   tooFewTitle: { ...display(t, 20), color: c.text },
   tooFewBody: { fontSize: 15, color: c.textMuted, lineHeight: 21, marginBottom: spacing.sm },
   status: { alignItems: 'center', minHeight: 36, justifyContent: 'center', marginTop: spacing.sm },
-  statusText: { fontSize: 14, color: c.textMuted, fontWeight: '600' },
+  statusText: { fontSize: 14, color: c.textMuted, fontWeight: '600', ...plate(t) },
   finalBanner: {
     backgroundColor: c.primarySoft,
     paddingHorizontal: spacing.lg,
@@ -590,7 +733,9 @@ const useStyles = makeStyles((c, t) => ({
   },
   finalText: { color: c.primaryInk, fontWeight: '800', fontSize: 15 },
   wheelWrap: { alignItems: 'center', marginVertical: spacing.sm },
-  hint: { fontSize: 13, color: c.textMuted, textAlign: 'center', marginTop: spacing.sm },
+  wheelArea: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  centerFill: { flex: 1, justifyContent: 'center' },
+  hint: { fontSize: 13, color: c.textMuted, textAlign: 'center', marginTop: spacing.sm, ...plate(t) },
   hintStrong: { color: c.primaryInk, fontWeight: '700' },
   sliceList: { gap: spacing.md },
   sliceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 32 },

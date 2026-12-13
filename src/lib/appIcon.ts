@@ -5,7 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect } from 'react';
 
 import * as Shared from '../../modules/nomwheel-shared';
-import { useSettingsStore } from '@/stores/settingsStore';
+import { getOwnedLook } from '@/stores/purchaseStore';
 import { DEFAULT_THEME, type ThemeId } from '@/theme/themes';
 
 /** The icon set for a theme: null = the primary icon (the default theme). Matches withAlternateIcons.js. */
@@ -15,11 +15,11 @@ export function iconNameFor(id: ThemeId): string | null {
 
 let inFlight: Promise<void> | null = null;
 
-/** Switch the icon to the current theme's, if it isn't already. */
+/** Switch the icon to the current theme's, if it isn't already. Previews never change the icon. */
 export function syncAppIcon(): Promise<void> {
   inFlight ??= (async () => {
     try {
-      const want = iconNameFor(useSettingsStore.getState().look);
+      const want = iconNameFor(getOwnedLook());
       if ((await Shared.getAppIcon()) !== want) await Shared.setAppIcon(want);
     } finally {
       inFlight = null;

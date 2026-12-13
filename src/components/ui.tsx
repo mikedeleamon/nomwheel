@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
-import { display, lifted, makeStyles, outlined, radius, spacing, useTheme, type Theme } from '@/theme';
+import { display, lifted, makeStyles, outlined, plate, radius, spacing, useTheme, type Theme } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -288,6 +288,7 @@ const useStyles = makeStyles((c, t) => {
       letterSpacing: 0.5,
       marginBottom: spacing.sm,
       marginTop: spacing.lg,
+      ...plate(t, 'flex-start'),
     },
 
     empty: { alignItems: 'center', paddingVertical: spacing.xxl * 1.5, paddingHorizontal: spacing.xl, gap: spacing.sm },

@@ -1,10 +1,11 @@
+import { AddSpotButton } from '@/components/AddSpotButton';
 import { useTabBarClearance } from '@/components/TabBar';
-import Ionicons from '@/components/Icon';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { FlatList, View } from 'react-native';
 
 import { ScreenTitle } from '@/components/Screen';
+import { ScreenArt } from '@/components/ThemeDecor';
 import { SpotRow } from '@/components/SpotRow';
 import { Button, Chip, ChipRow, EmptyState, Input, Segmented } from '@/components/ui';
 import { cuisineLabel, STARTER_HOME_SPOTS } from '@/domain/catalog';
@@ -14,7 +15,8 @@ import { ADD_SPOT_ROUTE } from '@/lib/places';
 import { useSpotsStore } from '@/stores/spotsStore';
 import { spotDistance } from '@/domain/geo';
 import { useHere } from '@/stores/locationStore';
-import { lifted, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
+import { EmptyPanes, FoldPanes, useAdaptiveLayout, usePanePadding } from '@/lib/layout';
+import { makeStyles, spacing } from '@/theme';
 
 type Sort = 'az' | 'picked' | 'recent' | 'near';
 
@@ -51,7 +53,7 @@ function matches(spot: Spot, filter: Filter, query: string): boolean {
 export default function SpotsScreen() {
   const styles = useStyles();
   const tabClearance = useTabBarClearance();
-  const { colors } = useTheme();
+  const layout = useAdaptiveLayout();
   const spots = useSpotsStore((s) => s.spots);
   const toggleFavorite = useSpotsStore((s) => s.toggleFavorite);
   const addSpots = useSpotsStore((s) => s.addSpots);
@@ -67,107 +69,142 @@ export default function SpotsScreen() {
     return spots.filter((s) => matches(s, filter, query.trim())).sort(sort === 'near' ? near : SORTERS[sort]);
   }, [spots, filter, query, sort, here]);
 
-  const addButton = (
-    <Pressable
-      onPress={() => {
-        haptic.light();
-        router.push(ADD_SPOT_ROUTE);
-      }}
-      accessibilityRole="button"
-      accessibilityLabel="Add a spot"
-      style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.8 }]}>
-      <Ionicons name="add" size={26} color={colors.primaryText} />
-    </Pressable>
+  const favCount = spots.filter((s) => s.favorite).length;
+
+  const title = (
+    <ScreenTitle
+      title="Spots"
+      subtitle={spots.length ? `${spots.length} saved · ${favCount} on the wheel` : undefined}
+      right={<AddSpotButton />}
+    />
   );
 
-  const favCount = spots.filter((s) => s.favorite).length;
+  const empty = (
+    <EmptyState
+      emoji="🍽️"
+      title="No spots yet"
+      body="Add your favorite restaurants, cuisines, and stay-home options. They become slices on the wheel.">
+      <Button title="Add a spot" icon="add" onPress={() => router.push(ADD_SPOT_ROUTE)} />
+      <Button
+        title="Add starter home options"
+        variant="secondary"
+        icon="home-outline"
+        onPress={() => {
+          addSpots(STARTER_HOME_SPOTS);
+          haptic.success();
+        }}
+      />
+    </EmptyState>
+  );
+
+  const controls = (
+    <View style={styles.controls}>
+      <Input
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Search name, cuisine, notes"
+        clearButtonMode="while-editing"
+        returnKeyType="search"
+        accessibilityLabel="Search spots"
+      />
+      <ChipRow>
+        {FILTERS.map((f) => (
+          <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => setFilter(f.key)} />
+        ))}
+      </ChipRow>
+      <Segmented<Sort>
+        options={[
+          { key: 'az', label: 'A–Z' },
+          { key: 'picked', label: 'Most picked' },
+          { key: 'recent', label: 'Recent' },
+          ...(here ? [{ key: 'near' as const, label: 'Nearest' }] : []),
+        ]}
+        value={sort === 'near' && !here ? 'az' : sort}
+        onChange={setSort}
+      />
+    </View>
+  );
+
+  const list = (header: ReactNode, top: number) => (
+    <SpotList
+      data={visible}
+      header={header}
+      top={top}
+      bottom={tabClearance}
+      onOpen={(id) => router.push({ pathname: '/spot/[id]', params: { id } })}
+      onToggleFavorite={toggleFavorite}
+    />
+  );
 
   return (
     <View style={styles.root}>
-      <ScreenTitle
-        title="Spots"
-        subtitle={spots.length ? `${spots.length} saved · ${favCount} on the wheel` : undefined}
-        right={addButton}
-      />
+      <ScreenArt />
       {spots.length === 0 ? (
-        <EmptyState
-          emoji="🍽️"
-          title="No spots yet"
-          body="Add your favorite restaurants, cuisines, and stay-home options. They become slices on the wheel.">
-          <Button title="Add a spot" icon="add" onPress={() => router.push(ADD_SPOT_ROUTE)} />
-          <Button
-            title="Add starter home options"
-            variant="secondary"
-            icon="home-outline"
-            onPress={() => {
-              addSpots(STARTER_HOME_SPOTS);
-              haptic.success();
-            }}
-          />
-        </EmptyState>
+        <EmptyPanes layout={layout} title={title}>
+          {empty}
+        </EmptyPanes>
       ) : (
-        <FlatList
-          contentInsetAdjustmentBehavior="automatic"
-          data={visible}
-          keyExtractor={(s) => s.id}
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
-          ListHeaderComponent={
-            <View style={styles.controls}>
-              <Input
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Search name, cuisine, notes"
-                clearButtonMode="while-editing"
-                returnKeyType="search"
-                accessibilityLabel="Search spots"
-              />
-              <ChipRow>
-                {FILTERS.map((f) => (
-                  <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => setFilter(f.key)} />
-                ))}
-              </ChipRow>
-              <Segmented<Sort>
-                options={[
-                  { key: 'az', label: 'A–Z' },
-                  { key: 'picked', label: 'Most picked' },
-                  { key: 'recent', label: 'Recent' },
-                  ...(here ? [{ key: 'near' as const, label: 'Nearest' }] : []),
-                ]}
-                value={sort === 'near' && !here ? 'az' : sort}
-                onChange={setSort}
-              />
-            </View>
+        // Open: search and filters stay put on the left, the list scrolls on the right.
+        <FoldPanes
+          layout={layout}
+          compact={
+            <>
+              {title}
+              {list(controls, 0)}
+            </>
           }
-          ListEmptyComponent={
-            <EmptyState emoji="🔍" title="No matches" body="Try a different search or filter." />
+          first={
+            <>
+              {title}
+              <PaneBody>{controls}</PaneBody>
+            </>
           }
-          renderItem={({ item }) => (
-            <SpotRow
-              spot={item}
-              onPress={() => router.push({ pathname: '/spot/[id]', params: { id: item.id } })}
-              onToggleFavorite={() => toggleFavorite(item.id)}
-            />
-          )}
-          ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+          second={list(null, layout.insets.top + spacing.lg)}
         />
       )}
     </View>
   );
 }
 
+/** Side padding for the pane it's in. */
+function PaneBody({ children }: { children: ReactNode }) {
+  return <View style={usePanePadding()}>{children}</View>;
+}
+
+function SpotList({
+  data,
+  header,
+  top,
+  bottom,
+  onOpen,
+  onToggleFavorite,
+}: {
+  data: Spot[];
+  header: ReactNode;
+  top: number;
+  bottom: number;
+  onOpen: (id: string) => void;
+  onToggleFavorite: (id: string) => void;
+}) {
+  const pad = usePanePadding();
+  return (
+    <FlatList
+      contentInsetAdjustmentBehavior="automatic"
+      data={data}
+      keyExtractor={(s) => s.id}
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={[pad, { paddingTop: top, paddingBottom: bottom }]}
+      ListHeaderComponent={header ? <>{header}</> : undefined}
+      ListEmptyComponent={<EmptyState emoji="🔍" title="No matches" body="Try a different search or filter." />}
+      renderItem={({ item }) => (
+        <SpotRow spot={item} onPress={() => onOpen(item.id)} onToggleFavorite={() => onToggleFavorite(item.id)} />
+      )}
+      ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+    />
+  );
+}
+
 const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   controls: { gap: spacing.md, marginBottom: spacing.lg },
-  addButton: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: c.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-    ...(t.shape.line > 0 ? { ...outlined(t), ...lifted(t, 0.6) } : null),
-  },
 }));

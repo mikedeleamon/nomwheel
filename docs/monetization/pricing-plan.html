@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nomwheel pricing plan</title>
+<meta name="claude:search" content="A revised pricing recommendation for Nomwheel, a dinner-deciding wheel app with 42 paid looks in seven theme packs: Plus at $2.99 for every pack, packs at $0.99, and the original looks free. It stress-tests a $4.99 Plus price against eight tests, shows break-even math, the product lineup and purchase nudges. Styled like the app's Gumball theme, with a mock-up of the purchase screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#E8DEFF,#1A1530);--card:light-dark(#fff,#262043);--alt:light-dark(#F4EFFF,#302858);
+--ink:light-dark(#111,#F6F2FF);--muted:light-dark(#463C5E,#BDB4DC);--line:light-dark(#111,#EFEAFF);
+--soft:light-dark(#C9BCEB,#463C70);--coral:#FF6B6B;--cink:light-dark(#A8201A,#FF9F9F);
+--yellow:#FFD93D;--teal:#4ECDC4;--sh:light-dark(#111,#000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Bricolage Grotesque",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:800}
+h1{font-size:clamp(34px,5.4vw,56px);letter-spacing:-.02em}
+h2{font-size:clamp(28px,3.6vw,42px);letter-spacing:-.015em;margin-bottom:10px}
+h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px}
+.lede{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:62ch}
+.muted{color:var(--muted)}
+.small{font-size:13.5px;color:var(--muted)}
+.card{background:var(--card);border:3px solid var(--line);border-radius:22px;box-shadow:4px 4px 0 var(--sh);padding:clamp(16px,2.2vw,26px)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:3px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;padding:8px 14px;border:2.5px solid transparent;border-radius:999px}
+.nav a:hover,.nav a:focus-visible{border-color:var(--line);background:var(--alt);outline:none}
+@media(max-width:900px){.nav{position:static}}
+a{color:var(--cink)}
+:focus-visible{outline:3px solid var(--line);outline-offset:3px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.verdict{display:grid;gap:10px;margin:22px 0 18px}
+.vrow{display:flex;gap:14px;align-items:center;background:var(--card);border:3px solid var(--line);border-radius:18px;box-shadow:3px 3px 0 var(--sh);padding:12px 16px}
+.vrow b.p{font-size:28px;font-weight:800;min-width:3.3em}
+.vrow.plus{background:var(--yellow);color:#111}
+.vrow.plus .muted{color:#3a3000}
+.vrow span{line-height:1.3}
+.tag{display:inline-block;font-size:13px;font-weight:800;border:2px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--teal);color:#111}
+
+/* phone */
+.phone{max-width:340px;width:100%;margin:0 auto;background:#111;border-radius:46px;padding:10px;box-shadow:8px 8px 0 var(--sh)}
+.screen{background:#E8DEFF;color:#111;border-radius:37px;overflow:hidden;padding:18px 16px 16px}
+.sb{display:flex;justify-content:space-between;font-size:13px;font-weight:700;padding:0 8px 10px}
+.grab{width:40px;height:5px;border-radius:9px;background:#463C5E;opacity:.4;margin:0 auto 12px}
+.screen h4{font-size:26px;margin:0 0 2px;font-weight:800;line-height:1.05}
+.screen .sub{font-size:13.5px;color:#463C5E;margin-bottom:12px}
+.pw{background:#fff;border:2.5px solid #111;border-radius:16px;box-shadow:3px 3px 0 #111;padding:10px 12px;margin-bottom:10px}
+.pw.plus{background:#FFD93D}
+.pwtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pwtop b{font-size:16px}
+.wheels{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.buy{display:block;width:100%;text-align:center;font:800 15px/1 "Bricolage Grotesque",sans-serif;background:#FF6B6B;color:#111;border:2.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111;padding:11px}
+.pack{display:flex;align-items:center;gap:6px}
+.pack .nm{flex:1;font-size:13.5px;line-height:1.2;margin-left:4px}
+.pack .nm b{display:block;font-size:15px}
+.price{font-weight:800;border:2.5px solid #111;border-radius:999px;padding:5px 10px;background:#fff;font-size:14px}
+.more{text-align:center;font-size:13.5px;font-weight:700;margin:2px 0 8px}
+.foot{text-align:center;font-size:13px;color:#463C5E;margin-top:4px}
+.w{display:inline-block;border-radius:50%;border:2px solid #111;flex:none;position:relative}
+.w::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#fff;border:1.5px solid #111}
+
+/* stress test */
+.pill{display:inline-block;font-size:13px;font-weight:800;border:2px solid var(--line);border-radius:999px;padding:2px 10px;color:#111;white-space:nowrap}
+.pill.f{background:var(--coral)}.pill.p{background:#7BE0B4}.pill.m{background:var(--yellow)}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;margin:22px 0}
+.score .card{display:grid;gap:8px;align-content:start}
+.tally{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.res b{display:block;margin-bottom:2px}
+
+/* bars */
+.bars{display:grid;gap:10px;margin-top:14px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:12px;align-items:center}
+@media(max-width:560px){.bar{grid-template-columns:minmax(0,1fr)}}
+.bar .lab{font-size:14.5px;line-height:1.25}
+.bar .lab small{display:block;color:var(--muted);font-size:13px}
+.track{display:flex;align-items:center;gap:8px}
+.fill{height:26px;border:2.5px solid var(--line);border-radius:8px;background:var(--alt)}
+.fill.me{background:var(--coral)}
+.fill.x{background:repeating-linear-gradient(135deg,var(--alt) 0 6px,var(--soft) 6px 12px)}
+.track b{font-size:15px;white-space:nowrap}
+
+.big{font-size:clamp(40px,5vw,60px);font-weight:800;line-height:1}
+.stat{display:grid;gap:4px;align-content:start}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 10px;border-bottom:2px solid var(--soft);vertical-align:top}
+th{font-size:13.5px;color:var(--muted);font-weight:700}
+tr.hi td{background:light-dark(#FFF6CC,#3a3320)}
+.scroll{overflow-x:auto}
+code{overflow-wrap:anywhere}
+ol.steps{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+ol.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start}
+.n{width:44px;height:44px;border-radius:14px;border:3px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:18px;color:#111;box-shadow:2px 2px 0 var(--sh)}
+ul.tight{margin:0;padding-left:20px}ul.tight li{margin-bottom:6px}
+.no li::marker{content:"✕  ";color:var(--cink);font-weight:800}
+.chk li::marker{content:"→  ";font-weight:800}
+.callout{border-left:6px solid var(--coral);padding:4px 0 4px 16px;margin:14px 0}
+.pk .wheels{margin:0 0 12px}
+.pk ul{margin:0;padding-left:18px;font-size:14.5px;color:var(--muted)}
+footer{border-top:3px solid var(--line);background:var(--card)}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid var(--soft)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--muted);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="nav" aria-label="Sections">
+  <a href="#verdict">Verdict</a><a href="#stress">Stress test</a><a href="#price">Why $2.99</a><a href="#lineup">Lineup</a><a href="#nudges">Nudges</a><a href="#avoid">Avoid</a><a href="#build">Build</a><a href="#sources">Sources</a>
+</nav>
+
+<header class="band" id="verdict">
+  <div class="wrap hero">
+    <div>
+      <span class="tag">Pricing plan · revised for review</span>
+      <h1 style="margin-top:14px">Plus costs $2.99. Packs cost $0.99.</h1>
+      <p class="lede" style="margin-top:14px">$4.99 fails the stress test below. People use one look at a time, so 42 looks aren't worth seven times what 6 were. $2.99 gets every pack, and a $0.99 pack keeps the first purchase an impulse.</p>
+      <div class="verdict">
+        <div class="vrow plus"><b class="p">$2.99</b><span><b>Nomwheel Plus</b><br><span class="muted">All 7 packs (42 looks with drawings), their app icons, and every pack added later</span></span></div>
+        <div class="vrow"><b class="p">$0.99</b><span><b>Each theme pack</b><br><span class="muted">6 looks, each with light and dark drawings and its own icon. All 7 cost $6.93, so Plus saves 57%</span></span></div>
+        <div class="vrow"><b class="p">$1.99</b><span><b>Complete the set</b><br><span class="muted">Turns 1 pack into Plus; $0.99 for someone with 2 or more. Only pack owners see it.</span></span></div>
+        <div class="vrow"><b class="p">Free</b><span><b>The 7 originals and everything else</b><br><span class="muted">Gumball, Diner, Night Market, Sticker Book, Snack Pack, Soft Pop, 90s Squiggle; every spin mode, presets, history, the widget and Siri</span></span></div>
+      </div>
+      <p class="small">What changed since the first plan: the app went from 6 looks you could sell to 42, in seven packs of six, with two comic packs in progress. The old $1.99 Plus included "every look added later", which would now give away the whole pipeline.</p>
+    </div>
+    <div>
+      <div class="phone" role="img" aria-label="Mock-up of the purchase sheet: Plus at $2.99 with one wheel per pack, then theme packs at $0.99 each">
+        <div class="screen">
+          <div class="sb"><span>9:41</span><span>●●● ◔</span></div>
+          <div class="grab"></div>
+          <h4>Make it yours</h4>
+          <div class="sub">Pay once. Your partner gets it too with Family Sharing.</div>
+          <div class="pw plus">
+            <div class="pwtop"><b>Plus · all 7 packs</b><span class="price" style="background:#111;color:#FFD93D;border-color:#111">Save 57%</span></div>
+            <div class="wheels" id="plusWheels"></div>
+            <span class="buy">Get Plus · $2.99 once</span>
+          </div>
+          <div id="packRows"></div>
+          <div class="more">+ 4 more packs</div>
+          <div class="foot">Restore purchases · Terms · Privacy</div>
+        </div>
+      </div>
+      <p class="small" style="text-align:center;margin-top:14px">Mock-up of the purchase sheet. The wheels use each look's real slice colors.</p>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="stress" style="background:var(--card);border-block:3px solid var(--line)">
+  <div class="wrap">
+    <h2>Stress test: $4.99 fails five of eight tests</h2>
+    <p class="lede">Each test is something that would show the price is wrong. $2.99 fails none of them. The three it only partly passes are covered by raising the price as new packs ship.</p>
+    <div class="score">
+      <div class="card"><span class="big">$4.99</span><b>First idea</b><div class="tally"><span class="pill f">5 fail</span><span class="pill m">1 mixed</span><span class="pill p">2 pass</span></div></div>
+      <div class="card" style="background:var(--yellow);color:#111"><span class="big">$2.99</span><b>Recommended</b><div class="tally"><span class="pill p">5 pass</span><span class="pill m">3 mixed</span></div></div>
+      <div class="card"><span class="big">$1.99</span><b>The old plan's price</b><span class="muted">Makes Plus cost the same as 2 packs for all 7, so nobody buys a pack. You'd effectively have one product, and the most a fan could ever pay would be $1.69 after Apple's cut.</span></div>
+    </div>
+    <div class="card scroll">
+      <table class="stack">
+        <thead><tr><th>Test</th><th>What it checks</th><th>$4.99</th><th>$2.99</th></tr></thead>
+        <tbody id="stressRows"></tbody>
+      </table>
+    </div>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card"><h3>The same test changes the pack price too</h3><p class="muted" style="margin:0">Last time I suggested $1.99 packs, reasoning that a pack now has 3× the looks. That makes the same mistake: someone who loves one pack wants one or two of its six looks. And $1.99 is the price you called the most that still feels like an impulse, so it shouldn't be the cheapest thing to buy. At $0.99, a pack is easy to buy on the spot, and the upgrade card takes it from there.</p></div>
+      <div class="card"><h3>What would make $4.99 right</h3><p class="muted" style="margin:0">Sales showing that people aren't put off by price: Plus outselling all packs combined at $2.99, and pack owners upgrading often. That's the signal to raise Plus, first to $3.99 when the comic packs ship and to $4.99 around 12 packs. Then $4.99 is something the catalog has earned, not where the price starts.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="price">
+  <div class="wrap">
+    <h2>Why $2.99, and why packs at $0.99</h2>
+    <p class="lede">Comparable apps charge one-time prices from $0.99 to $6.99, but for <b>removing ads and limits</b>. Nomwheel has neither, so what it sells is optional. That keeps it toward the low end, even with a much bigger catalog.</p>
+
+    <div class="grid g2" style="margin-top:22px">
+      <div class="card">
+        <h3>What wheel apps charge once</h3>
+        <p class="small">One-time prices on the US App Store, from the listings in Sources. Prices can change.</p>
+        <div class="bars" id="compBars"></div>
+        <p class="small" style="margin-top:14px">The two apps built for choosing restaurants charge subscriptions instead: Wheel of Food is $0.99 a month or $9.99 a year, and Spin &amp; Dine Pro is $1.99 a month or $17.99 a year. Both are free with ads, and the subscription removes them.</p>
+      </div>
+      <div class="card">
+        <h3>What you keep from each sale</h3>
+        <p class="small">After Apple's 15% Small Business Program commission. The exact amount varies a little with tax.</p>
+        <div class="bars" id="netBars"></div>
+        <div class="callout"><b>The deciding math.</b> $4.99 earns more than $2.99 only if at least <b>60%</b> of the people who'd buy at $2.99 would still buy at $4.99. That's a 67% price rise on something optional. $2.99 earns more than $1.99 only if 2 in 3 stay, which the first plan doubted. But $2.99 is no longer the entry price: the $0.99 pack is. So Plus is priced for people who have already seen a preview or own a pack.</div>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:18px">
+      <div class="card stat"><span class="big">3×</span><b>Plus costs the same as 3 packs</b><span class="muted">"Three packs' price for all seven" is easy to explain. At 5× ($4.99), most people would stop at one pack. At 2× ($1.99), packs have no reason to exist.</span></div>
+      <div class="card stat"><span class="big">$2.98</span><b>Every route ends near Plus</b><span class="muted">1 pack + $1.99 upgrade is $2.98. 2 packs + $0.99 upgrade is $2.97. With two packs, completing the set costs the same as one more pack, so almost nobody ends up paying more than Plus.</span></div>
+      <div class="card stat"><span class="big">→ $3.99</span><b>Room to raise later</b><span class="muted">Raise Plus for new buyers when the comic packs bring it to 9. Earlier buyers keep everything, so "launch price" is true. Then $4.99 at around 12 packs, if sales support it.</span></div>
+    </div>
+    <p class="small" style="margin-top:16px">I found no reliable study comparing these prices for one-time purchases that only change how an app looks. This plan rests on the break-even math, the tests above, and a review after 60 days of real sales.</p>
+  </div>
+</section>
+
+<section class="band" id="lineup" style="background:var(--card);border-block:3px solid var(--line)">
+  <div class="wrap">
+    <h2>The lineup: ten products in App Store Connect</h2>
+    <p class="lede">All are non-consumable one-time purchases with Family Sharing turned on. Each pack sells as it's already grouped in Settings, with 6 looks in a shared style.</p>
+    <div class="grid g3" style="margin:22px 0" id="packCards"></div>
+    <div class="card scroll">
+      <table class="stack">
+        <thead><tr><th>Product</th><th>What it unlocks</th><th>Price</th><th>Who sees it</th></tr></thead>
+        <tbody>
+          <tr class="hi"><td><b>Nomwheel Plus</b><br><code>nomwheel.plus</code></td><td>All 7 packs, their icons, and every future pack</td><td><b>$2.99</b></td><td>Everyone, listed first</td></tr>
+          <tr><td><b>7 theme packs</b><br><code>nomwheel.pack.fieldfriends</code>, <code>.highseas</code>, <code>.scrollshadow</code>, <code>.fullpower</code>, <code>.sugarparlor</code>, <code>.moonblossom</code>, <code>.starlightcharm</code></td><td>That pack's 6 looks and their icons</td><td>$0.99 each</td><td>Everyone without Plus</td></tr>
+          <tr><td><b>Complete the set</b><br><code>nomwheel.complete.one</code></td><td>Everything in Plus</td><td>$1.99</td><td>People who own exactly 1 pack, instead of Plus</td></tr>
+          <tr><td><b>Complete the set</b><br><code>nomwheel.complete.two</code></td><td>Everything in Plus</td><td>$0.99</td><td>People who own 2 or more packs, instead of Plus</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin-top:12px">Apple has no upgrade pricing for one-time purchases, so each "Complete the set" is its own product that grants Plus. When the 2 comic packs ship, add them as packs ($0.99 each, 12 products in all) and raise Plus to $3.99. Then move the upgrades up a step ($2.99 and $1.99) and add <code>nomwheel.complete.three</code> at $0.99, so every route still ends near the Plus price. Plus owners never see packs or upgrades.</p>
+  </div>
+</section>
+
+<section class="band" id="nudges">
+  <div class="wrap">
+    <h2>Eight ways to encourage buying, best first</h2>
+    <p class="lede">Each one shows people what they'd get, at a moment when they're happy. None of them gets in the way of deciding dinner.</p>
+    <ol class="steps" id="nudgeList" style="margin-top:22px"></ol>
+  </div>
+</section>
+
+<section class="band" id="avoid" style="background:var(--card);border-block:3px solid var(--line)">
+  <div class="wrap grid g2">
+    <div class="card">
+      <h2>What not to do</h2>
+      <ul class="tight no">
+        <li><b>Locking deciding features.</b> Spin modes, presets, history, the widget and Siri stay free. They're what earns ratings and word of mouth.</li>
+        <li><b>Locking the originals.</b> They're colors and an ornament, without drawings. Free, they show that the app can be themed; the packs are what's worth paying for.</li>
+        <li><b>Showing the paywall before a spin</b>, or when the app opens. Purchase prompts belong after a decision is made, never in its way.</li>
+        <li><b>Starting high and cutting later.</b> With no analytics, a price that's too high looks just like a weak purchase sheet. Cutting it also makes "launch price" untrue. Start lower and raise.</li>
+        <li><b>Countdown timers or fake sales.</b> Only say "launch price" if you'll actually raise it.</li>
+        <li><b>Ads, rewarded videos or subscriptions.</b> They break the "no ads, no tracking" promise, and a subscription is hard to justify for an app opened once a night.</li>
+        <li><b>A purchases SDK that sends data to a server</b>, such as RevenueCat. It works without a server-side account, but it adds a third party to the privacy label.</li>
+        <li><b>Copy that names other works.</b> Some packs are close to well-known series. Once they're for sale, App Review checks purchase names, descriptions and review screenshots against its rule on others' intellectual property (guideline 5.2). Keep that text generic, and check the comic looks marked "close" again before selling them.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Measuring it without tracking</h2>
+      <p>Nomwheel has no analytics, so the app can't report how many people open the purchase sheet. Apple shows enough without breaking your promise:</p>
+      <ul class="tight chk">
+        <li><b>App Store Connect sales:</b> units and proceeds for each product. This shows which packs sell, how Plus compares, and how often pack owners upgrade.</li>
+        <li><b>App Analytics:</b> downloads and active devices, collected by Apple from people who agreed to share. Purchases divided by active devices gives a rough conversion rate.</li>
+        <li><b>After 60 days, if Plus outsells the packs combined:</b> buyers aren't put off by price. Raise to $3.99 for new buyers, without waiting for the comic packs.</li>
+        <li><b>If packs sell and upgrades follow:</b> the ladder is working as designed. Leave it alone.</li>
+        <li><b>If almost nothing sells:</b> look at the preview and the sheet before the price. A price that's already cheap is the least likely cause.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="build">
+  <div class="wrap">
+    <h2>What building it takes</h2>
+    <p class="lede">A medium-sized job, all of it on the phone, with no server. None of it exists in the code yet.</p>
+    <div class="grid g3" style="margin-top:20px">
+      <div class="card"><h3>Store setup (you)</h3><ul class="tight"><li>Create the 10 products in App Store Connect, with Family Sharing turned on, each with a review screenshot</li><li>Sign the Paid Applications agreement and add banking and tax details</li><li>Enroll in the Small Business Program to pay 15% instead of 30%</li></ul></div>
+      <div class="card"><h3>In the app (me)</h3><ul class="tight"><li>StoreKit 2 through <code>expo-iap</code> or <code>react-native-iap</code>, with purchases checked on the phone</li><li>A purchase store, pack locks in Settings, preview mode, the purchase sheet, the upgrade card and Restore purchases</li><li>Locks on alternate app icons and widget colors too, falling back to Gumball if a purchase is refunded or Family Sharing ends</li><li>A StoreKit configuration file, so purchases can be tested in the Simulator without the store</li></ul></div>
+      <div class="card"><h3>Paperwork (me)</h3><ul class="tight"><li>Privacy policy, in the app docs and on ojoapp.io: "Purchases are handled by Apple. We don't receive your payment details."</li><li>The listing's In-App Purchases section, and a screenshot of the previews</li><li>Support FAQ entries on restoring purchases and Family Sharing</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="sources" style="background:var(--card);border-top:3px solid var(--line)">
+  <div class="wrap">
+    <h2>Sources</h2>
+    <ul class="tight small" style="font-size:14.5px">
+      <li><a href="https://apps.apple.com/us/app/wheel-of-food/id6757169147">Wheel of Food on the App Store</a> and <a href="https://wheeloffood.app/">its website</a>: $0.99 a month or $9.99 a year</li>
+      <li><a href="https://www.spinanddine.com/">Spin &amp; Dine</a>: Pro at $1.99 a month or $17.99 a year</li>
+      <li><a href="https://apps.apple.com/us/app/spin-the-wheel-random-picker/id1501170079">Spin the Wheel Random Picker</a>: Remove ads $1.99, Lifetime $3.99</li>
+      <li><a href="https://apps.apple.com/us/app/spin-the-wheel-random-picker/id6708227309">Spin The Wheel, Random Picker</a>: Premium and no ads $0.99</li>
+      <li><a href="https://apps.apple.com/ci/app/spin-the-wheel-decision-maker/id6764405899?l=en-GB">Spin the Wheel: Decision Maker</a>: Premium unlock $6.99</li>
+      <li><a href="https://apps.apple.com/us/app/spin-the-wheel-random-picker/id1467343690">Spin The Wheel – Random Picker</a>: No ads and coins $6.99</li>
+      <li><a href="https://apps.apple.com/us/app/tiny-decisions/id1338769645">Tiny Decisions</a>: lifetime options between $9.99 and $19.99, alongside a subscription</li>
+      <li><a href="https://developer.apple.com/news/?id=qzex35ch">Apple: 900 price points</a>, in $0.10 steps up to $9.99</li>
+      <li><a href="https://developer.apple.com/app-store/small-business-program/">Apple Small Business Program</a>: 15% commission under $1M a year in proceeds</li>
+      <li>Nomwheel's own code: <code>src/theme/packs.ts</code> (7 packs of 6 looks), <code>src/theme/themes.ts</code> (7 originals), <code>assets/icons/</code> (48 icon sets)</li>
+    </ul>
+    <p class="small">Store prices checked December 12, 2026. App Store prices vary by country and change over time.</p>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap small">Nomwheel pricing plan · revised December 12, 2026 after stress-testing a $4.99 Plus · nothing has been built or set up in App Store Connect yet.</div></footer>
+
+<script>
+{
+const PACKS=[
+  {n:'Field Friends',k:'fieldfriends',t:[['Sprout Patch',['#5BB873','#F7F3D6','#4FC1B0','#A8E08F','#2F7D57','#F6A5B4']],['Zip Stripe',['#FFE476','#8A5226','#FFF6C9','#C98A3D','#FFB300','#5C3517']],['Toasty',['#F9844A','#FFE8C2','#C8431D','#FFD166','#3B8EA5','#FFF6E6']],['Shell Splash',['#5BB8E8','#FFF1D0','#1F6A9E','#C8935A','#9FE0F5','#8A5A35']],['Big Nap',['#2F6F7E','#F2E3C2','#77AEB9','#E8CFA0','#1F4E5A','#FFFFFF']],['Lullaby Pink',['#F7A1C0','#FFFFFF','#4CC9C0','#FFD0DF','#B83D6C','#BFEDEA']]]},
+  {n:'High Seas',k:'highseas',t:[['Straw & Sail',['#D62839','#E9BE5A','#1D7FBF','#FFF6DC','#0E4C78','#F4A259']],['Green Steel',['#2F6B3F','#C9D1D6','#77AC72','#111B14','#AFCFA2','#7A1F2B']],['Tangerine Chart',['#F7941D','#FFE27A','#2BB7A9','#FFF8EC','#B8481A','#8CC76B']],['Galley Flame',['#1F2F5C','#F2B705','#FFFFFF','#3D5A99','#FFDD7A','#111111']],['Blossom Snow',['#F29BB2','#FFFFFF','#8FC7EA','#C94D6E','#FBD3DC','#8B5E3C']],['Midnight Tide',['#16427A','#FFC857','#2E77B5','#EAF2FF','#0A1A33','#6CC7D2']]]},
+  {n:'Scroll & Shadow',k:'scrollshadow',t:[['Sunset Dash',['#F26B1D','#1E3A5F','#FFC15E','#FFF3E3','#3D6B99','#B83C0A']],['Indigo Static',['#3B2F8F','#7FD1FF','#1B1840','#C7CBF2','#6C5FD0','#FFFFFF']],['Petal Punch',['#D7315E','#FFB3C4','#5FAE7A','#FFF0F3','#8E1F45','#F9849F']],['Quiet Slate',['#4A5563','#C3CAD3','#2F3A45','#FFFFFF','#8D9AAA','#B23A48']],['Crow Dusk',['#9E1B32','#1B1418','#D9CCCF','#5C0F1F','#FFFFFF','#4A3B44']],['Dune Drift',['#C98B4B','#A5432A','#F7E7C3','#2F6B63','#E4B673','#6B3A22']]]},
+  {n:'Full Power',k:'fullpower',t:[['Dawn Drills',['#F4511E','#1F4FB5','#FFD54A','#FFFFFF','#0D2C6C','#FF8A3D']],['Golden Surge',['#FFB800','#FFF6B0','#1F1600','#12B5CB','#FF8A00','#FFFFFF']],['Blue Pride',['#173A8C','#FFFFFF','#E8B339','#2F63D6','#0B1633','#B9CCFF']],['Green Sage',['#6FAE3B','#5E2B97','#C8323C','#F2F7DC','#2F5E1A','#B79AE0']],['Violet Frost',['#6D28B8','#FFFFFF','#B9A2EC','#3A1470','#E5DCFA','#9B59D0']],['Pink Steam',['#F978B8','#FFFFFF','#FFD23F','#B8206F','#FFB6DA','#6E35A0']]]},
+  {n:'Sugar Parlor',k:'sugarparlor',t:[['Cherry Ribbon',['#E0243C','#FFFFFF','#FFB3BD','#FFD23F','#A8122B','#FFE3E7']],['Cloud Cream',['#8FD0FF','#FFFFFF','#FFC9D8','#2F7FBF','#E6F5FF','#FFE8A3']],['Strawberry Milk',['#EC5A7A','#FFF6F0','#FF9FB4','#7BC47F','#FFD1DC','#B02E4E']],['Mischief Plum',['#17101F','#B77BE0','#FF6FB5','#F4ECFF','#5B2A86','#FFB3D9']],['Custard Drip',['#FFD75E','#A0622D','#FFF6CF','#E5484D','#F2B441','#6E3F18']],['Lily Pond',['#5CC878','#FFFFFF','#FF7A8A','#1F7A45','#BFEBB4','#FFE27A']]]},
+  {n:'Moon Blossom',k:'moonblossom',t:[['Wisteria Hour',['#8D63D6','#F2EBFF','#5B33A3','#E7A9D9','#BFA3F0','#3F2370']],['Still Water',['#155E75','#E8F4F7','#2C8C9E','#0B2F3D','#9CD0D9','#E8DCC0']],['Thunderhead',['#F2B01E','#2E2A44','#FFF3C4','#A86400','#5A5378','#FFD75E']],['Hearth Flame',['#C62F13','#FFB100','#FFF0DC','#7A1505','#F26A21','#2E0C04']],['Flutter Garden',['#5B4BB7','#2FB6A0','#EFE9FF','#9C8BE6','#BDEFE3','#1F2A5C']],['Charcoal Dawn',['#2B2B33','#E8825C','#F7EBDD','#2F6F63','#F2B28C','#7A2E2E']]]},
+  {n:'Starlight Charm',k:'starlightcharm',t:[['Silver Crescent',['#2C46B8','#FFFFFF','#D62F6B','#FFC94A','#FFB7D5','#8E9CEA']],['Aqua Mist',['#1769C4','#E9F9FF','#5FD3D0','#8CC4F2','#0E3F7A','#BDE8F2']],['Shrine Scarlet',['#C01F35','#FFF3EE','#7A2E8C','#F2785C','#5A0F1E','#E9C7F0']],['Evergreen Rose',['#1F6B46','#F7A8C0','#8FC98A','#FFF4F6','#B83E66','#2F4F3A']],['Sweetheart Gold',['#F59B00','#FFF6D0','#E8447A','#FFD23F','#A85200','#FFB3C7']],['Midnight Gala',['#16141C','#FFFFFF','#B3122E','#5B5666','#D9D3DC','#6E0E1F']]]}
+];
+const esc=s=>s.replace(/&/g,'&amp;');
+const wheel=(c,s)=>{const k=360/c.length;const g=c.map((x,i)=>`${x} ${i*k}deg ${(i+1)*k}deg`).join(',');return `<span class="w" style="width:${s}px;height:${s}px;background:conic-gradient(${g})"></span>`};
+document.getElementById('plusWheels').innerHTML=PACKS.map(p=>wheel(p.t[0][1],32)).join('');
+document.getElementById('packRows').innerHTML=PACKS.slice(0,3).map((p,j)=>`<div class="pw pack">${p.t.slice(0,3).map(x=>wheel(x[1],24)).join('')}<span class="nm"><b>${esc(p.n)}</b>6 looks</span><span class="price">$0.99</span></div>`).join('');
+document.getElementById('packCards').innerHTML=PACKS.map(p=>`<div class="card pk"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h3 style="margin:0">${esc(p.n)}</h3><span class="tag">$0.99</span></div><div class="wheels">${p.t.map(x=>wheel(x[1],34)).join('')}</div><ul>${p.t.map(x=>`<li>${esc(x[0])}</li>`).join('')}</ul></div>`).join('');
+
+const R={f:'Fails',m:'Mixed',p:'Passes'};
+const S=[
+  {t:'One look at a time',w:'Does more looks mean more value? People use one look at a time, and most want one or two. 42 looks aren’t worth 7× what 6 were.',a:['f','Prices the catalog’s size, not what a buyer actually uses.'],b:['p','Prices a favorite pack plus extras: the cost of 3 packs.']},
+  {t:'Comparable apps',w:'One-time prices for wheel apps run $0.99–$6.99, and they buy ad removal or features. Nomwheel sells only looks.',a:['f','More than the $3.99 Lifetime unlock that removes another wheel app’s ads.'],b:['p','In the middle of the range, below everything that unlocks features.']},
+  {t:'Your earlier call',w:'In the first plan you judged $2.99 too much.',a:['f','Higher still, for something still optional.'],b:['m','Fine now only because the offer grew 7×, has drawings, and is no longer the entry price.']},
+  {t:'Break-even',w:'How many buyers can the higher price lose and still earn more?',a:['f','Beats $2.99 only if 60% of buyers stay after a 67% price rise.'],b:['m','Beats $1.99 only if 2 in 3 stay. Passing that depends on the $0.99 pack being the entry price.']},
+  {t:'Can you tell if it’s wrong?',w:'With no analytics, you see units sold but not who opened the sheet and left.',a:['f','Too high looks just like a weak sheet, and fixing it means a cut.'],b:['p','If it’s too low, a planned raise fixes it, and "launch price" stays true.']},
+  {t:'The ladder',w:'Does Plus still leave packs a reason to exist, and pull people up from them?',a:['m','At 5 packs’ price, most stop at one pack and the upgrade costs $3.99.'],b:['p','3 packs’ price. Every route ends around $2.98.']},
+  {t:'Value per look',w:'42 drawn looks plus icons and future packs. Does the price undersell the work?',a:['p','About 12¢ a look.'],b:['p','About 7¢ a look, still generous rather than cheap.']},
+  {t:'Lifetime ceiling',w:'Plus includes future packs, so it caps what a fan can ever pay.',a:['p','A higher cap.'],b:['m','A lower cap. Raising the price for new buyers as packs land lifts it.']}
+];
+const cell=([k,s])=>`<td class="res"><span class="pill ${k}">${R[k]}</span><br>${s}</td>`;
+document.getElementById('stressRows').innerHTML=S.map(x=>`<tr><td><b>${x.t}</b></td><td class="muted">${x.w}</td>${cell(x.a)}${cell(x.b)}</tr>`).join('');
+
+const bars=(id,rows,max)=>{document.getElementById(id).innerHTML=rows.map(r=>`<div class="bar"><span class="lab">${r.l}${r.s?`<small>${r.s}</small>`:''}</span><span class="track"><span class="fill${r.me?' me':''}${r.x?' x':''}" style="width:${Math.max(6,r.v/max*100)}%"></span><b>${r.f||('$'+r.v.toFixed(2))}</b></span></div>`).join('')};
+bars('compBars',[
+  {l:'Spin The Wheel, Random Picker',s:'Premium and no ads',v:.99},
+  {l:'Spin the Wheel Random Picker',s:'Remove ads',v:1.99},
+  {l:'Nomwheel Plus',s:'Recommended',v:2.99,me:1},
+  {l:'Spin the Wheel Random Picker',s:'Lifetime',v:3.99},
+  {l:'Nomwheel Plus at $4.99',s:'Rejected',v:4.99,x:1},
+  {l:'Spin the Wheel: Decision Maker',s:'Premium unlock',v:6.99},
+  {l:'Spin The Wheel – Random Picker',s:'No ads and coins',v:6.99},
+  {l:'Tiny Decisions',s:'Lifetime, cheapest option',v:9.99}
+],9.99);
+bars('netBars',[
+  {l:'$0.99',s:'A pack, or the 2-pack upgrade',v:.84,f:'$0.84'},
+  {l:'$1.99',s:'The 1-pack upgrade',v:1.69,f:'$1.69'},
+  {l:'$2.99',s:'Plus, recommended',v:2.54,f:'$2.54',me:1},
+  {l:'$3.99',s:'Plus after the comic packs',v:3.39,f:'$3.39'},
+  {l:'$4.99',s:'Plus, first idea',v:4.24,f:'$4.24',x:1}
+],4.24);
+
+const N=[
+  {c:'#FFD93D',h:'Live preview of the whole app',b:'Tap a locked look in Settings and the whole app changes to it right away: the background drawing, wheel, tab bar, cards and fonts. A banner says <i>Previewing Lily Pond · Unlock</i>. The app icon is shown as a picture, because really switching it brings up an iOS alert. The look goes back to normal when you leave Settings or close the app. The pack looks’ drawings make this preview much stronger than it was with the originals.'},
+  {c:'#FF6B6B',h:'One real spin in the preview',b:'Add "Spin once in this look" to the banner. It carries the preview to the Spin tab for one full spin, with sound and haptics, and then goes back to normal with a small card: <i>Keep Lily Pond? Sugar Parlor $0.99 · All 7 packs $2.99</i>. The spin is the best moment in the app, and this lets people feel it in a new look.'},
+  {c:'#4ECDC4',h:'Family Sharing is a reason to buy',b:'Couples decide dinner together, so "one purchase, both phones" is a real benefit. Turn on Family Sharing for every product and say so on the purchase sheet. It costs nothing and answers "why should I pay for this?"'},
+  {c:'#6C5CE7',h:'Ask after a good decision',b:'After someone taps "Let’s go" for the fifth time, show one card on the result screen: <i>Five dinners decided. Make Nomwheel yours: packs from $0.99.</i> Show it once and let people dismiss it for good. Never show it before or during a spin.'},
+  {c:'#FF9FF3',h:'A purchase sheet that does the math',b:'Put Plus first and in yellow, with one wheel per pack and "Save 57%" on it. The packs go below, each with a few of its wheels. Include Restore purchases and the Family Sharing note, and no timers. The mock-up at the top shows the layout.'},
+  {c:'#1DD1A1',h:'"Complete the set" right after a pack',b:'Right after buying a pack, and from then on, the Plus card becomes <i>Complete the set · $1.99</i> ($0.99 once someone owns two). The person who just bought is the one most likely to buy again, and nobody feels they paid twice.'},
+  {c:'#FF9F43',h:'Plus keeps growing',b:'New packs, such as the two comic packs, come with Plus. Everyone else can buy them at $0.99. Each one is a reason to reopen the app, something to say in update notes and on social media, and the moment to raise Plus for new buyers.'},
+  {c:'#54A0FF',h:'The icon advertises for you',b:'Every look changes the home screen icon, so friends see it. That word of mouth needs no work. Say it on the purchase sheet: <i>Changes your app icon too.</i>'}
+];
+document.getElementById('nudgeList').innerHTML=N.map((x,i)=>`<li><span class="n" style="background:${x.c}">${i+1}</span><div class="card" style="padding:16px 18px"><h3>${x.h}</h3><p class="muted" style="margin:0">${x.b}</p></div></li>`).join('');
+}
+</script>
+</body>
+</html>

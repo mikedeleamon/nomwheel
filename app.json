@@ -3,7 +3,7 @@
     "name": "Nomwheel",
     "slug": "nomwheel",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -95,7 +95,13 @@
             "./assets/fonts/Unbounded-Bold.ttf",
             "./assets/fonts/BagelFatOne-Regular.ttf",
             "./assets/fonts/TitanOne-Regular.ttf",
-            "./assets/fonts/Fredoka-Bold.ttf"
+            "./assets/fonts/Fredoka-Bold.ttf",
+            "./assets/fonts/DMSans-SemiBold.ttf",
+            "./assets/fonts/DMSans-Bold.ttf",
+            "./assets/fonts/Inter-Medium.ttf",
+            "./assets/fonts/Inter-SemiBold.ttf",
+            "./assets/fonts/Rubik-ExtraBold.ttf",
+            "./assets/fonts/Rubik-Black.ttf"
           ]
         }
       ],
@@ -118,8 +124,15 @@
         }
       ],
       "@bacons/apple-targets",
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "PORTRAIT_UP"
+        }
+      ],
       "./plugins/withAppIntents",
-      "./plugins/withAlternateIcons"
+      "./plugins/withAlternateIcons",
+      "./plugins/withStoreKitConfig"
     ],
     "scheme": "nomwheel",
     "experiments": {

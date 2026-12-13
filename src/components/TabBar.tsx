@@ -1,4 +1,5 @@
 import { Canvas, Group, Path } from '@shopify/react-native-skia';
+import { BlurView } from 'expo-blur';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { SymbolView, type SymbolWeight } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
@@ -15,6 +16,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { haptic } from '@/lib/haptics';
+import { FOLD_PAD, useAdaptiveLayout, type AdaptiveLayout } from '@/lib/layout';
 import { spacing, useTheme } from '@/theme';
 import { tabBarBottom, tabBarLook, type TabBarLook } from '@/theme/tabBar';
 
@@ -30,6 +32,25 @@ type TabName = keyof typeof ICONS;
 const LABELS: Record<TabName, string> = { index: 'Spin', spots: 'Spots', history: 'History', settings: 'Settings' };
 
 const ICON = 22;
+/** Usual distance from the bar to the screen's sides. */
+const BAR_SIDE = 20;
+/** Widest the bar gets on a big display: four tabs don't need more. */
+const BAR_MAX = 520;
+
+/**
+ * Where the bar sits across the screen. Folded or on a phone: full width, clear of the rail.
+ * Open: in the right pane, so held wide it never crosses the fold.
+ */
+function barSpan(layout: AdaptiveLayout): ViewStyle {
+  const { kind, width, insets } = layout;
+  const left = Math.max(BAR_SIDE, insets.left);
+  const right = Math.max(BAR_SIDE, insets.right);
+  if (kind === 'sideBySide') {
+    const start = width / 2 + FOLD_PAD;
+    return { marginLeft: start, width: Math.min(BAR_MAX, width - start - right) };
+  }
+  return { marginLeft: left, marginRight: right };
+}
 
 // The selection pill moves like the system's glass tab bar: the edge in front races ahead and the
 // trailing edge catches up, so the pill stretches mid-move and settles with a small overshoot.
@@ -58,6 +79,7 @@ export function useTabBarClearance(): number {
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { def, scheme } = useTheme();
   const insets = useSafeAreaInsets();
+  const layout = useAdaptiveLayout();
   const reduceMotion = useReducedMotion();
   const look = tabBarLook(def.id, scheme);
   const s = barStyles(look);
@@ -100,7 +122,13 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
-      <View accessibilityRole="tablist" style={[s.bar, { marginBottom: tabBarBottom(insets.bottom) }]}>
+      <View accessibilityRole="tablist" style={[s.bar, barSpan(layout), { marginBottom: tabBarBottom(insets.bottom) }]}>
+        {look.blur ? (
+          <>
+            <BlurView pointerEvents="none" tint={look.blur.tint} intensity={look.blur.intensity} style={StyleSheet.absoluteFill} />
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: look.background }]} />
+          </>
+        ) : null}
         <View style={s.row} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
           {rowWidth > 0 ? (
             <Animated.View pointerEvents="none" style={[s.slider, pillStyle]}>
@@ -191,11 +219,11 @@ function TabContent({
 function barStyles(look: TabBarLook) {
   const ring = look.active.ring;
   const bar: ViewStyle = {
-    marginHorizontal: 20,
     height: look.height,
     padding: look.padding,
     borderRadius: look.radius,
-    backgroundColor: look.background,
+    // A frosted bar paints its tint over the blur instead, and clips both to its corners.
+    ...(look.blur ? { overflow: 'hidden' } : { backgroundColor: look.background }),
     borderWidth: look.borderWidth,
     borderColor: look.borderColor,
     ...(look.shadow
@@ -228,6 +256,8 @@ function barStyles(look: TabBarLook) {
       borderColor: look.active.borderColor,
     } as ViewStyle,
     label: labelBase,
-    labelActive: (look.font ? {} : { fontWeight: look.activeWeight }) as TextStyle,
+    labelActive: (look.font
+      ? look.activeFont ? { fontFamily: look.activeFont } : {}
+      : { fontWeight: look.activeWeight }) as TextStyle,
   };
 }

@@ -1,4 +1,5 @@
 import { BlurMask, Canvas, Circle, Path } from '@shopify/react-native-skia';
+import { useIsFocused } from 'expo-router';
 import { useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Pressable, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
@@ -45,7 +46,7 @@ const COAST_DECELERATION = 0.995;
 /** Below this speed a release isn't an attempted flick, so no hint. */
 const NUDGE_SPEED = 60;
 /** Rock back from the overshoot at the end of a spin. */
-const SETTLE_MS = 380;
+export const SETTLE_MS = 380;
 /** How much the losing slices dim when the winner is revealed. */
 const REVEAL_DIM = 0.6;
 const POINTER_W = 32;
@@ -53,7 +54,6 @@ const POINTER_H = 38;
 
 const unwrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
 
-/** Slice colors from the palette, never repeating a color next to itself (including wrap-around). */
 /**
  * A slice label that fades while another slice is revealed. The fade style stays attached all the
  * time: detaching an animated style leaves its last opacity on the view (labels stuck dimmed).
@@ -82,6 +82,25 @@ function SliceLabel({
   );
 }
 
+/**
+ * A number that changes when `content` changed while the screen was out of view. On a real iPhone,
+ * Skia can leave the old drawing up after a canvas changes on a hidden tab, so the labels end up on
+ * the previous slices. Keying the canvases on this draws them afresh on the way back.
+ */
+function useRepaintKey(content: string): number {
+  const focused = useIsFocused();
+  const [seen, setSeen] = useState({ focused, content, key: 0 });
+  if (!focused) {
+    if (seen.focused) setSeen({ ...seen, focused });
+  } else if (!seen.focused) {
+    setSeen({ focused, content, key: content === seen.content ? seen.key : seen.key + 1 });
+  } else if (content !== seen.content) {
+    setSeen({ ...seen, content });
+  }
+  return seen.key;
+}
+
+/** Slice colors from the palette, never repeating a color next to itself (including wrap-around). */
 export function sliceColors(n: number, palette: string[]): string[] {
   const out: string[] = [];
   for (let i = 0; i < n; i++) {
@@ -156,8 +175,9 @@ export function Wheel({
 }) {
   const theme = useTheme();
   const { colors } = theme;
-  // Remount the canvases on a theme change: Skia may not repaint one whose props changed while its tab was hidden.
-  const themeKey = `${theme.def.id}-${theme.scheme}`;
+  const repaintKey = useRepaintKey(segments.map((s) => `${s.spotId}:${s.sweep}`).join());
+  // Remount the canvases on a theme change too: the same Skia problem (see useRepaintKey).
+  const canvasKey = `${theme.def.id}-${theme.scheme}-${repaintKey}`;
   const reduceMotion = useReducedMotion();
   const rotation = useSharedValue(0);
   /** 1 while the wheel is being dragged, coasting or spinning: slice edges tick only then. */
@@ -425,7 +445,7 @@ export function Wheel({
         onResponderTerminate={() => finish(false)}>
         {/* Shadow / glow: outside the spinning layer so it stays put. */}
         {shape.shadow > 0 || shape.glow ? (
-          <Canvas key={themeKey} pointerEvents="none" style={{ position: 'absolute', width: size, height: size }}>
+          <Canvas key={canvasKey} pointerEvents="none" style={{ position: 'absolute', width: size, height: size }}>
             {shape.glow ? (
               <Circle cx={c} cy={c} r={r} color={colors.shadow} style="stroke" strokeWidth={rim + 4} opacity={0.8}>
                 <BlurMask blur={10} style="normal" />
@@ -436,7 +456,7 @@ export function Wheel({
           </Canvas>
         ) : null}
         <Animated.View style={[{ width: size, height: size }, spinStyle]}>
-          <Canvas key={themeKey} style={{ position: 'absolute', width: size, height: size }}>
+          <Canvas key={canvasKey} style={{ position: 'absolute', width: size, height: size }}>
             {paths.map((d, i) => (
               <Path key={segments[i].spotId} path={d} color={fills[i]} />
             ))}
@@ -539,7 +559,7 @@ export function Wheel({
           { position: 'absolute', top: 0, left: c - POINTER_W / 2, width: POINTER_W, height: POINTER_H, transformOrigin: 'center top' },
           pointerStyle,
         ]}>
-        <Canvas key={themeKey} style={{ width: POINTER_W, height: POINTER_H }}>
+        <Canvas key={canvasKey} style={{ width: POINTER_W, height: POINTER_H }}>
           <Path path="M4 4 Q16 -1 28 4 L16 36 Z" color={colors.pointer} />
           <Path path="M4 4 Q16 -1 28 4 L16 36 Z" color={colors.pointerStroke} style="stroke" strokeWidth={shape.line > 0 ? 2.5 : 2} strokeJoin="round" />
         </Canvas>

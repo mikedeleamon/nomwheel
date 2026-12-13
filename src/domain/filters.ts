@@ -43,7 +43,8 @@ export type SpinCriteria =
   /** `label` names where loosened filters came from, e.g. "Date night (loosened)". */
   | { kind: 'questionnaire'; answers: QuestionnaireAnswers; label?: string }
   | { kind: 'preset'; presetId: string }
-  | { kind: 'category'; category: string };
+  /** She Picks: any of these. */
+  | { kind: 'category'; categories: string[] };
 
 export const VIBES: { key: Vibe; label: string; emoji: string }[] = [
   { key: 'date', label: 'Date night', emoji: '🌙' },
@@ -136,7 +137,9 @@ export function answersFor(criteria: SpinCriteria, presets: Preset[]): Questionn
 
 /** Saved spots that can go on the wheel for these criteria, in library order. */
 export function candidates(spots: Spot[], criteria: SpinCriteria, presets: Preset[], here?: LatLng): Spot[] {
-  if (criteria.kind === 'category') return spots.filter((s) => matchesCategory(s, criteria.category));
+  if (criteria.kind === 'category') {
+    return spots.filter((s) => criteria.categories.some((c) => matchesCategory(s, c)));
+  }
   const answers = answersFor(criteria, presets)!;
   return spots.filter((s) => matchesAnswers(s, answers, here));
 }
@@ -145,19 +148,29 @@ export function candidates(spots: Spot[], criteria: SpinCriteria, presets: Prese
 export interface NearbyPlan {
   /** Changes whenever the request does, so the app knows when to search again. */
   key: string;
-  /** Free-text search ("Thai"), or null for any restaurant. */
-  query: string | null;
+  /** One Maps search each; new places are taken from them in turn. */
+  searches: NearbySearch[];
   /** Meters. */
   radius: number;
   /** Max distance a place may be, in meters (Maps results can spill past the radius). */
   limit: number;
   /** How many new places to add. */
   count: number;
-  /** Cuisines to tag the places with (Maps doesn't say), so they match the wheel's filter. */
-  cuisines: string[];
   /** Cuisines ruled out tonight. */
   exclude: string[];
 }
+
+export interface NearbySearch {
+  /** Free-text search ("Thai"), or null for any restaurant. */
+  query: string | null;
+  /** Cuisines to tag the places with (Maps doesn't say), so they match the wheel's filter. */
+  cuisines: string[];
+  /** Served before the others: a picked category with nothing saved. */
+  required: boolean;
+}
+
+/** Keeps Apple Maps from throttling when many categories are picked. */
+const MAX_SEARCHES = 5;
 
 /** Restaurants can be eaten in, taken out or delivered; a home-only filter rules them out. */
 const RESTAURANT_MODES: Mode[] = ['dineIn', 'takeout', 'delivery'];
@@ -172,21 +185,29 @@ export const surpriseCount = (wheelSize: number) => (wheelSize >= 4 ? 2 : 1);
 export function nearbyPlan(
   criteria: SpinCriteria,
   presets: Preset[],
-  opts: { surprise: boolean; saved: number },
+  /** `savedCuisines`: cuisines the saved spots on the wheel already cover. */
+  opts: { surprise: boolean; saved: number; savedCuisines?: string[] },
 ): NearbyPlan | null {
   const make = (p: Omit<NearbyPlan, 'key' | 'limit' | 'radius'> & { distance?: Distance }): NearbyPlan | null => {
     if (p.count <= 0) return null;
     const distance = p.distance ?? 'short';
     const { distance: _d, ...rest } = p;
     const plan = { ...rest, radius: SEARCH_RADIUS_M[distance], limit: DISTANCE_LIMIT_M[distance] };
-    return { ...plan, key: JSON.stringify([plan.query, plan.radius, plan.count, plan.cuisines, plan.exclude]) };
+    return { ...plan, key: JSON.stringify([plan.searches, plan.radius, plan.count, plan.exclude]) };
   };
 
   if (criteria.kind === 'category') {
-    if (criteria.category === HOME_CATEGORY) return null;
-    // She Picks: fill in a wheel with fewer than 2 saved spots, else just the surprise.
-    const count = opts.saved < 2 ? 5 - opts.saved : opts.surprise ? surpriseCount(opts.saved) : 0;
-    return make({ query: cuisineLabel(criteria.category), count, cuisines: [criteria.category], exclude: [] });
+    // She Picks: every picked cuisine gets on the wheel. Fill in a wheel with fewer than 2 saved
+    // spots; otherwise search only for cuisines with nothing saved, plus any surprise.
+    const picked = criteria.categories.filter((c) => c !== HOME_CATEGORY);
+    const missing = picked.filter((c) => !opts.savedCuisines?.includes(c));
+    const fill = opts.saved < 2 ? 5 - opts.saved : opts.surprise ? surpriseCount(opts.saved) : 0;
+    const wanted = fill ? [...missing, ...picked.filter((c) => !missing.includes(c))] : missing;
+    const searches = wanted
+      .slice(0, MAX_SEARCHES)
+      .map((c) => ({ query: cuisineLabel(c), cuisines: [c], required: missing.includes(c) }));
+    const count = searches.length ? Math.max(fill, Math.min(missing.length, MAX_SEARCHES)) : 0;
+    return make({ searches, count, exclude: [] });
   }
 
   const a = answersFor(criteria, presets)!;
@@ -197,9 +218,10 @@ export function nearbyPlan(
   const include = a.include ?? [];
   return make({
     // One search per wheel: crave several cuisines and the first one leads.
-    query: include.length ? cuisineLabel(include[0]) : null,
+    searches: [
+      { query: include.length ? cuisineLabel(include[0]) : null, cuisines: include.slice(0, 1), required: false },
+    ],
     count,
-    cuisines: include.slice(0, 1),
     exclude: a.exclude ?? [],
     distance: a.distance,
   });
@@ -215,12 +237,19 @@ export function criteriaLabel(criteria: SpinCriteria, presets: Preset[]): string
     case 'preset':
       return presets.find((p) => p.id === criteria.presetId)?.name ?? 'Preset';
     case 'category':
-      return `She picked ${categoryLabel(criteria.category)}`;
+      return `She picked ${categoriesLabel(criteria.categories)}`;
   }
 }
 
 export function categoryLabel(category: string): string {
   return category === HOME_CATEGORY ? 'staying in' : cuisineLabel(category);
+}
+
+/** "Thai", "Thai or Sushi", "Thai, Sushi or Pizza", then just a count. */
+export function categoriesLabel(categories: string[]): string {
+  if (categories.length > 3) return `${categories.length} categories`;
+  const names = categories.map(categoryLabel);
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : (names[0] ?? '');
 }
 
 const MODE_SHORT: Record<Mode, string> = {

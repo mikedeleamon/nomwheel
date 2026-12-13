@@ -21,6 +21,7 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 SPOKE_ALPHA = 0.9  # spokes sit at 90% opacity over the wheel face
 
+TINT_SHADOW = (110, 110, 110)  # shadow/glow gray in the tinted icon: dimmer than the white wheel
 UNIT = 220.0  # logo design size
 SS = 4  # supersampling factor for smooth edges
 
@@ -150,6 +151,32 @@ def themed_icon(theme: dict, scheme: str, opaque: bool) -> Image.Image:
     return out
 
 
+def tinted_icon(theme: dict) -> Image.Image:
+    """1024 px tinted icon (iOS 18+, also the source for the clear look): a grayscale white wheel on black,
+    with the light icon's hard shadow or neon glow in gray. It must not be transparent: expo prebuild
+    flattens it onto white."""
+    shape = theme["shape"]
+    wheel = 760
+    out = Image.new("RGBA", (1024, 1024), (0, 0, 0, 255))
+    off = (1024 - wheel) // 2
+    if shape["glow"]:
+        glow = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+        ImageDraw.Draw(glow).ellipse([off - 10, off - 10, off + wheel + 10, off + wheel + 10], outline=TINT_SHADOW + (230,), width=44)
+        out.alpha_composite(glow.filter(ImageFilter.GaussianBlur(28)))
+    elif shape["shadow"] > 0:
+        d = round(wheel * 0.045)
+        off -= d // 2  # keep the wheel + shadow pair centred
+        disc = Image.new("RGBA", (1024 * SS, 1024 * SS), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(disc)
+        w = wheel * SS
+        # The shadow, then a black face over it so it doesn't show through the gaps between the spokes.
+        for o, fill in (((off + d) * SS, TINT_SHADOW), (off * SS, (0, 0, 0))):
+            dd.ellipse([o, o, o + w, o + w], fill=fill + (255,))
+        out.alpha_composite(disc.resize((1024, 1024), Image.LANCZOS))
+    out.alpha_composite(draw_wheel(wheel, mono=(255, 255, 255, 255)), (off, off))
+    return out.convert("RGB")
+
+
 def load_themes() -> list[dict]:
     raw = subprocess.run(["node", str(ROOT / "scripts" / "theme-json.mjs")], check=True, capture_output=True, text=True)
     return json.loads(raw.stdout)
@@ -160,14 +187,10 @@ def main() -> None:
     by_id = {t["id"]: t for t in themes}
     gumball = by_id["gumball"]
 
-    # Tinted icon (iOS 18+): white rim, spokes and hub on transparent; the system tints it. Same for every theme.
-    tinted = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    tinted.alpha_composite(draw_wheel(760, mono=(255, 255, 255, 255)), (132, 132))
-
     # Primary icon: Gumball, the default theme.
     themed_icon(gumball, "light", True).convert("RGB").save(ASSETS / "icon.png")
     themed_icon(gumball, "dark", False).save(ASSETS / "icon-dark.png")
-    tinted.save(ASSETS / "icon-tinted.png")
+    tinted_icon(gumball).save(ASSETS / "icon-tinted.png")
 
     # Alternate icons for the other themes.
     for t in themes:
@@ -177,7 +200,7 @@ def main() -> None:
         d.mkdir(parents=True, exist_ok=True)
         themed_icon(t, "dark" if t["id"] in DARK_ICON else "light", True).convert("RGB").save(d / "icon.png")
         themed_icon(t, "dark", False).save(d / "icon-dark.png")
-        tinted.save(d / "icon-tinted.png")
+        tinted_icon(t).save(d / "icon-tinted.png")
 
     # Launch screen logos on transparent, Gumball: dark, and light (white face, as in the app).
     on_canvas(1024, 1024, (0, 0, 0, 0), theme=logo_theme(gumball["dark"])).save(ASSETS / "splash-icon.png")

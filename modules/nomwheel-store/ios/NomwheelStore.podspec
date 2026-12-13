@@ -1,0 +1,22 @@
+Pod::Spec.new do |s|
+  s.name           = 'NomwheelStore'
+  s.version        = '1.0.0'
+  s.summary        = 'StoreKit 2 one-time purchases for Nomwheel'
+  s.description    = 'Local Expo module: loads products, buys, restores and reports entitlements with StoreKit 2, on device.'
+  s.author         = ''
+  s.homepage       = 'https://example.invalid/nomwheel'
+  s.license        = { :type => 'MIT' }
+  s.platforms      = { :ios => '16.4' }
+  s.swift_version  = '5.9'
+  s.source         = { git: '' }
+  s.static_framework = true
+
+  s.dependency 'ExpoModulesCore'
+  s.frameworks = 'StoreKit'
+
+  s.source_files = "**/*.{h,m,swift}"
+  s.pod_target_xcconfig = {
+    'DEFINES_MODULE' => 'YES',
+    'SWIFT_COMPILATION_MODE' => 'wholemodule'
+  }
+end

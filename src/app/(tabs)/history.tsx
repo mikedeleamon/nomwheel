@@ -1,16 +1,18 @@
 import { useTabBarClearance } from '@/components/TabBar';
 import Ionicons from '@/components/Icon';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, SectionList, Text, View } from 'react-native';
+import { useMemo, type ReactNode } from 'react';
+import { Pressable, ScrollView, SectionList, Text, View } from 'react-native';
 
 import { ScreenTitle } from '@/components/Screen';
+import { ScreenArt } from '@/components/ThemeDecor';
 import { Button, Card, EmptyState, SectionTitle } from '@/components/ui';
 import { cuisineLabel, spotEmoji } from '@/domain/catalog';
 import { groupByDay, historyStats, type HistoryEntry } from '@/domain/history';
+import { EmptyPanes, FoldPanes, useAdaptiveLayout, usePanePadding } from '@/lib/layout';
 import { useHistoryStore } from '@/stores/historyStore';
 import { useSpotsStore } from '@/stores/spotsStore';
-import { display, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
+import { display, makeStyles, outlined, plate, radius, spacing, useTheme } from '@/theme';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -24,7 +26,7 @@ function rejectedLine(e: HistoryEntry): string {
 export default function HistoryScreen() {
   const styles = useStyles();
   const tabClearance = useTabBarClearance();
-  const { colors } = useTheme();
+  const layout = useAdaptiveLayout();
   const entries = useHistoryStore((s) => s.entries);
   const spots = useSpotsStore((s) => s.spots);
 
@@ -37,18 +39,20 @@ export default function HistoryScreen() {
   if (!entries.length) {
     return (
       <View style={styles.root}>
-        <ScreenTitle title="History" />
-        <EmptyState
-          emoji="🧾"
-          title="No picks yet"
-          body="Every time you hit “Let’s go” on a spin, it shows up here, along with your streaks and most-picked spots.">
-          <Button title="Go spin" icon="aperture" onPress={() => router.navigate('/')} />
-        </EmptyState>
+        <ScreenArt />
+        <EmptyPanes layout={layout} title={<ScreenTitle title="History" />}>
+          <EmptyState
+            emoji="🧾"
+            title="No picks yet"
+            body="Every time you hit “Let’s go” on a spin, it shows up here, along with your streaks and most-picked spots.">
+            <Button title="Go spin" icon="aperture" onPress={() => router.navigate('/')} />
+          </EmptyState>
+        </EmptyPanes>
       </View>
     );
   }
 
-  const statsBlock = (
+  const statsBlock = (timeline: boolean) => (
     <View style={styles.statsBlock}>
       <View style={styles.tiles}>
         <Card style={styles.tile}>
@@ -110,50 +114,96 @@ export default function HistoryScreen() {
         </>
       ) : null}
 
-      <SectionTitle>Timeline</SectionTitle>
+      {timeline ? <SectionTitle>Timeline</SectionTitle> : null}
     </View>
+  );
+
+  const title = <ScreenTitle title="History" subtitle={`${stats.total} ${stats.total === 1 ? 'decision' : 'decisions'} made`} />;
+
+  const timeline = (header: ReactNode, top: number) => (
+    <Timeline sections={sections} header={header} top={top} bottom={tabClearance} />
   );
 
   return (
     <View style={styles.root}>
-      <ScreenTitle title="History" subtitle={`${stats.total} ${stats.total === 1 ? 'decision' : 'decisions'} made`} />
-      <SectionList
-        contentInsetAdjustmentBehavior="automatic"
-        sections={sections}
-        keyExtractor={(e) => e.id}
-        contentContainerStyle={[styles.list, { paddingBottom: tabClearance }]}
-        ListHeaderComponent={statsBlock}
-        stickySectionHeadersEnabled={false}
-        renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
-        ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => router.push({ pathname: '/history/[id]', params: { id: item.id } })}
-            accessibilityRole="button"
-            accessibilityLabel={`${item.spotName}, ${time(item.at)}, ${item.modeLabel}, ${rejectedLine(item)}`}
-            style={({ pressed }) => [styles.entry, pressed && { opacity: 0.85 }]}>
-            <View style={styles.emojiWrap}>
-              <Text style={styles.emoji}>{spotEmoji({ type: item.spotType, cuisines: item.cuisines })}</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.entryName} numberOfLines={1}>
-                {item.spotName}
-              </Text>
-              <Text style={styles.entrySub} numberOfLines={1}>
-                {time(item.at)} · {item.modeLabel} · {rejectedLine(item)}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-          </Pressable>
-        )}
+      <ScreenArt />
+      {/* Open: stats on the left, the timeline on the right. */}
+      <FoldPanes
+        layout={layout}
+        compact={
+          <>
+            {title}
+            {timeline(statsBlock(true), 0)}
+          </>
+        }
+        first={
+          <>
+            {title}
+            <PaneScroll bottom={layout.insets.bottom + spacing.lg}>
+              {statsBlock(false)}
+            </PaneScroll>
+          </>
+        }
+        second={timeline(<SectionTitle>Timeline</SectionTitle>, layout.insets.top + spacing.lg)}
       />
     </View>
   );
 }
 
+function PaneScroll({ bottom, children }: { bottom: number; children: ReactNode }) {
+  return <ScrollView contentContainerStyle={[usePanePadding(), { paddingBottom: bottom }]}>{children}</ScrollView>;
+}
+
+function Timeline({
+  sections,
+  header,
+  top,
+  bottom,
+}: {
+  sections: { title: string; data: HistoryEntry[] }[];
+  header: ReactNode;
+  top: number;
+  bottom: number;
+}) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const pad = usePanePadding();
+  return (
+    <SectionList
+      contentInsetAdjustmentBehavior="automatic"
+      sections={sections}
+      keyExtractor={(e) => e.id}
+      contentContainerStyle={[pad, { paddingTop: top, paddingBottom: bottom }]}
+      ListHeaderComponent={<>{header}</>}
+      stickySectionHeadersEnabled={false}
+      renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
+      ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+      renderItem={({ item }) => (
+        <Pressable
+          onPress={() => router.push({ pathname: '/history/[id]', params: { id: item.id } })}
+          accessibilityRole="button"
+          accessibilityLabel={`${item.spotName}, ${time(item.at)}, ${item.modeLabel}, ${rejectedLine(item)}`}
+          style={({ pressed }) => [styles.entry, pressed && { opacity: 0.85 }]}>
+          <View style={styles.emojiWrap}>
+            <Text style={styles.emoji}>{spotEmoji({ type: item.spotType, cuisines: item.cuisines })}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.entryName} numberOfLines={1}>
+              {item.spotName}
+            </Text>
+            <Text style={styles.entrySub} numberOfLines={1}>
+              {time(item.at)} · {item.modeLabel} · {rejectedLine(item)}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
+      )}
+    />
+  );
+}
+
 const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   statsBlock: { marginBottom: spacing.xs },
   tiles: { flexDirection: 'row', gap: spacing.md },
   tile: { flex: 1, alignItems: 'center', paddingVertical: spacing.lg },
@@ -170,6 +220,7 @@ const useStyles = makeStyles((c, t) => ({
     color: c.text,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
+    ...plate(t, 'flex-start'),
   },
   entry: {
     flexDirection: 'row',

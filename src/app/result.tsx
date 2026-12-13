@@ -15,10 +15,13 @@ import type { Spot } from '@/domain/types';
 import { call, canCall, canDirect, canOrder, canVisit, openDirections, order, visit } from '@/lib/actions';
 import { haptic } from '@/lib/haptics';
 import { isNearbyId } from '@/lib/places';
+import * as Store from '../../modules/nomwheel-store';
+import { useHistoryStore } from '@/stores/historyStore';
 import { useHere } from '@/stores/locationStore';
+import { getEntitlements, usePurchaseStore } from '@/stores/purchaseStore';
 import { useSessionStore, useWheelSpot } from '@/stores/sessionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { display, lifted, makeStyles, outlined, radius, spacing, useTheme } from '@/theme';
+import { display, lifted, makeStyles, outlined, plate, radius, spacing, useTheme } from '@/theme';
 
 /** The reveal after a spin: accept it, or reject it and spin again (unless it was the Final Spin). */
 export default function ResultScreen() {
@@ -44,6 +47,7 @@ export default function ResultScreen() {
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const badgeRef = useRef<ComponentRef<typeof View>>(null);
   const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
+  const [offerLooks, setOfferLooks] = useState(false);
 
   const name = spot?.name;
   useEffect(() => {
@@ -107,6 +111,18 @@ export default function ResultScreen() {
     setSnapshot(spot);
     accept();
     setAccepted(true);
+    // Once, after the fifth decision: a single, dismissable mention of the looks. Never mid-preview.
+    const purchases = usePurchaseStore.getState();
+    if (
+      Store.isAvailable &&
+      !purchases.nudged &&
+      !purchases.preview &&
+      !getEntitlements().plus &&
+      useHistoryStore.getState().entries.length >= 5
+    ) {
+      purchases.set({ nudged: true });
+      setOfferLooks(true);
+    }
     // Confetti from behind the badge (skipped with Reduce Motion).
     const root = rootRef.current;
     if (!reduceMotion && root) {
@@ -164,6 +180,15 @@ export default function ResultScreen() {
         ) : null}
         {savedNew ? <Text style={styles.savedNote}>⭐ Saved to your spots as a favorite.</Text> : null}
         {accepted ? <Text style={styles.meta}>Saved to History.</Text> : null}
+        {offerLooks ? (
+          <Card style={styles.notes}>
+            <Text style={styles.notesText}>Five dinners decided. Make Nomwheel yours: new looks from $0.99.</Text>
+            <View style={styles.offerRow}>
+              <Button title="See looks" variant="secondary" icon="sparkles" onPress={() => router.push('/plus')} style={{ flex: 1 }} />
+              <Button title="Not now" variant="ghost" onPress={() => setOfferLooks(false)} />
+            </View>
+          </Card>
+        ) : null}
         {!accepted && spot.notes ? (
           <Card style={styles.notes}>
             <Text style={styles.notesLabel}>Notes</Text>
@@ -217,6 +242,7 @@ export default function ResultScreen() {
 }
 
 const useStyles = makeStyles((c, t) => ({
+  offerRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm, alignItems: 'center' },
   root: { flex: 1, backgroundColor: c.background },
   center: { alignItems: 'center', justifyContent: 'center', gap: spacing.lg, padding: spacing.xl },
   content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.xl, gap: spacing.md },
@@ -252,7 +278,7 @@ const useStyles = makeStyles((c, t) => ({
   notesLabel: { fontSize: 13, fontWeight: '700', color: c.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
   notesText: { fontSize: 16, color: c.text, lineHeight: 22 },
   actions: { paddingHorizontal: spacing.lg, gap: spacing.sm },
-  footnote: { fontSize: 13, color: c.textMuted, textAlign: 'center' },
+  footnote: { fontSize: 13, color: c.textMuted, textAlign: 'center', ...plate(t) },
   wide: { alignSelf: 'stretch' },
   surprise: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
   surpriseText: { fontSize: 14, fontWeight: '700', color: c.primaryInk },

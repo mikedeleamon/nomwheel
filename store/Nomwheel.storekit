@@ -1,0 +1,167 @@
+{
+  "identifier": "6A2F41C9",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "2.99",
+      "familyShareable": true,
+      "internalID": "70000001",
+      "localizations": [
+        {
+          "description": "All 7 theme packs, and every pack added later.",
+          "displayName": "Nomwheel Plus",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "nomwheel.plus",
+      "referenceName": "Nomwheel Plus",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": true,
+      "internalID": "70000002",
+      "localizations": [
+        {
+          "description": "The Field Friends pack: 6 looks with drawings and app icons.",
+          "displayName": "Field Friends",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "nomwheel.pack.fieldfriends",
+      "referenceName": "Field Friends",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": true,
+      "internalID": "70000003",
+      "localizations": [
+        {
+          "description": "The High Seas pack: 6 looks with drawings and app icons.",
+          "displayName": "High Seas",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "nomwheel.pack.highseas",
+      "referenceName": "High Seas",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": true,
+      "internalID": "70000004",
+      "localizations": [
+        {
+          "description": "The Scroll & Shadow pack: 6 looks with drawings and app icons.",
+          "displayName": "Scroll & Shadow",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "nomwheel.pack.scrollshadow",
+      "referenceName": "Scroll & Shadow",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": true,
+      "internalID": "70000005",
+      "localizations": [
+        {
+          "description": "The Full Power pack: 6 looks with drawings and app icons.",
+          "displayName": "Full Power",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "nomwheel.pack.fullpower",
+      "referenceName": "Full Power",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": true,
+      "internalID": "70000006",
+      "localizations": [
+        {
+          "description": "The Sugar Parlor pack: 6 looks with drawings and app icons.",
+          "displayName": "Sugar Parlor",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "nomwheel.pack.sugarparlor",
+      "referenceName": "Sugar Parlor",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": true,
+      "internalID": "70000007",
+      "localizations": [
+        {
+          "description": "The Moon Blossom pack: 6 looks with drawings and app icons.",
+          "displayName": "Moon Blossom",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "nomwheel.pack.moonblossom",
+      "referenceName": "Moon Blossom",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": true,
+      "internalID": "70000008",
+      "localizations": [
+        {
+          "description": "The Starlight Charm pack: 6 looks with drawings and app icons.",
+          "displayName": "Starlight Charm",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "nomwheel.pack.starlightcharm",
+      "referenceName": "Starlight Charm",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "70000009",
+      "localizations": [
+        {
+          "description": "Every pack, for owners of one pack.",
+          "displayName": "Complete the set",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "nomwheel.complete.one",
+      "referenceName": "Complete the set (one)",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": true,
+      "internalID": "70000010",
+      "localizations": [
+        {
+          "description": "Every pack, for owners of two or more packs.",
+          "displayName": "Complete the set",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "nomwheel.complete.two",
+      "referenceName": "Complete the set (two)",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

@@ -1,11 +1,8 @@
 // Checks every theme palette's text pairs against WCAG AA (4.5:1).
 // Usage: node scripts/check-themes.mjs   (exit code 1 if any pair fails)
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { loadTs } from './load-ts.mjs';
 
-const src = readFileSync(new URL('../src/theme/themes.ts', import.meta.url), 'utf8');
-const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { THEMES } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
+const { THEMES } = await loadTs(new URL('../src/theme/themes.ts', import.meta.url));
 
 function lum(hex) {
   const n = parseInt(hex.slice(1), 16);

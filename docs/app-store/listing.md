@@ -12,13 +12,13 @@ Copy for App Store Connect. Character limits are Apple's; counts are checked by
 | Primary category | Food & Drink |
 | Secondary category | Lifestyle |
 | Age rating | 4+ (answer "None" / "No" to every question in the age rating questionnaire) |
-| Price | Free |
+| Price | Free, with in-app purchases (see below) |
 | Copyright | 2026 Ojo Studio, LLC |
 | Seller / developer | Ojo Studio, LLC (same App Store Connect account as Ojo) |
 | Bundle ID | com.ojostudio.nomwheel |
-| Support URL | *[placeholder: a simple page or email link]* |
-| Marketing URL | *(optional, leave empty)* |
-| Privacy policy URL | *[placeholder: host `privacy-policy.md` somewhere public]* |
+| Support URL | https://ojoapp.io/nomwheel/support |
+| Marketing URL | https://ojoapp.io/nomwheel |
+| Privacy policy URL | https://ojoapp.io/nomwheel/privacy |
 
 ## Promotional text (170)
 
@@ -41,7 +41,7 @@ BUILD TONIGHT'S WHEEL
 • Quick spin: all your favorites, no questions
 • Questions: vibe, dine-in or takeout, budget, how far, cravings, and anything you're tired of ("not pizza again")
 • Presets: Date night, Lazy Sunday, Cheap & quick, Celebrate, or make your own
-• She picks: choose a cuisine, the wheel picks the spot
+• She picks: choose one or more cuisines, the wheel picks the spot
 • Hand-pick: switch any slice off before you spin
 
 DISCOVER SOMETHING NEW
@@ -76,3 +76,25 @@ First release. Spin responsibly.
 - Siri: say "Spin Nomwheel" or run the "Spin the wheel" action in Shortcuts. The app opens and spins.
 - Widget: add the Nomwheel widget (small or medium) from the Home Screen widget gallery.
 - "Order" opens DoorDash or Uber Eats search pages in Safari or their apps. Nomwheel has no partnership or ordering of its own.
+
+## In-app purchases
+
+All are **non-consumable** with **Family Sharing on**. Product ids must match `src/domain/purchases.ts`;
+`store/Nomwheel.storekit` mirrors them for local testing. Each needs a review screenshot of the purchase
+sheet or a pack in Settings. Keep names and descriptions generic: no series, characters or brands.
+
+| Product id | Reference name | Display name | Price (USD tier) | Description (55) |
+|---|---|---|---|---|
+| nomwheel.plus | Nomwheel Plus | Nomwheel Plus | $2.99 | All 7 theme packs, and every pack added later. |
+| nomwheel.pack.fieldfriends | Field Friends pack | Field Friends | $0.99 | 6 looks with drawings and app icons. |
+| nomwheel.pack.highseas | High Seas pack | High Seas | $0.99 | 6 looks with drawings and app icons. |
+| nomwheel.pack.scrollshadow | Scroll & Shadow pack | Scroll & Shadow | $0.99 | 6 looks with drawings and app icons. |
+| nomwheel.pack.fullpower | Full Power pack | Full Power | $0.99 | 6 looks with drawings and app icons. |
+| nomwheel.pack.sugarparlor | Sugar Parlor pack | Sugar Parlor | $0.99 | 6 looks with drawings and app icons. |
+| nomwheel.pack.moonblossom | Moon Blossom pack | Moon Blossom | $0.99 | 6 looks with drawings and app icons. |
+| nomwheel.pack.starlightcharm | Starlight Charm pack | Starlight Charm | $0.99 | 6 looks with drawings and app icons. |
+| nomwheel.complete.one | Complete the set (1 pack owned) | Complete the Set | $1.99 | Every pack, for owners of one pack. |
+| nomwheel.complete.two | Complete the set (2+ packs owned) | Complete the Set | $0.99 | Every pack, for owners of two or more packs. |
+
+Before the first submission: sign the Paid Applications agreement, add banking and tax, enroll in the
+Small Business Program (15%), and attach all ten products to the app version.
