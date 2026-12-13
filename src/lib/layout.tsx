@@ -9,15 +9,12 @@ import { spacing } from '@/theme';
  * Adaptive layout for phones, the iPhone Duo and Android foldables.
  *
  * - compact: a phone, the Duo's outer display, or a narrow window in Split View. One column.
- * - stacked: a big display held tall (Duo open in portrait). Top pane over bottom pane, split at the
- *   middle of the display, where the fold sits. Half open, that's tabletop: watch up top, tap below.
- * - sideBySide: a big display held wide (Duo open in landscape). Left and right panes, split at the
- *   fold. Half open, that's a book.
+ * - sideBySide: a big display (the Duo open), held wide or upright. Left and right panes that meet
+ *   at the middle. Held wide, that's where the fold is, so half open it reads as a book.
  *
- * The split always sits on the fold, open flat or half open, so nothing changes as the hinge moves
- * and nothing you tap ever sits on the crease. Layout comes from the window, never from the hinge.
+ * Layout comes from the window, never from the hinge, so nothing changes as the hinge moves.
  */
-export type LayoutKind = 'compact' | 'stacked' | 'sideBySide';
+export type LayoutKind = 'compact' | 'sideBySide';
 
 /** The short side a window needs before it gets two panes. The Duo's inner display is 669pt. */
 const EXPANDED_MIN = 600;
@@ -47,27 +44,31 @@ export function useAdaptiveLayout(): AdaptiveLayout {
     const screen = Dimensions.get('screen');
     const fills = Math.abs(screen.width - width) < 2 && Math.abs(screen.height - height) < 2;
     const big = Math.min(width, height) >= EXPANDED_MIN;
-    const kind: LayoutKind = !big || !fills ? 'compact' : width > height ? 'sideBySide' : 'stacked';
+    const kind: LayoutKind = big && fills ? 'sideBySide' : 'compact';
     return { kind, width, height, insets, edge: { left: sidePad(insets.left), right: sidePad(insets.right) } };
   }, [width, height, insets]);
 }
 
+/** No iPhone screen is wider than 440pt. The Duo's outer display is 466pt and its inner one 669pt. */
+const PHONE_MAX = 450;
+
 /**
- * Phones stay upright, as before. A big display (the Duo open, an Android foldable) turns freely, so
- * the book posture gets a real landscape layout instead of a scaled-down portrait one. On iOS 27 a
- * resizable app's lock is only a preference and the Duo may refuse it; the layout copes either way.
+ * Phones stay upright, as before. The Duo is never locked, folded or open: a portrait lock held while
+ * it's folded would keep the inner display upright after you unfold it, though you're holding it
+ * wide. Open, it gets a real side-by-side layout. On iOS 27 a resizable app's lock is only a
+ * preference; the layout copes either way.
  */
 export function useOrientationPolicy() {
   // Re-renders when the display changes (fold, unfold).
   useWindowDimensions();
   const screen = Dimensions.get('screen');
-  const big = Math.min(screen.width, screen.height) >= EXPANDED_MIN;
+  const free = Math.min(screen.width, screen.height) > PHONE_MAX;
   useEffect(() => {
-    const change = big
+    const change = free
       ? ScreenOrientation.unlockAsync()
       : ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
     change.catch(() => {});
-  }, [big]);
+  }, [free]);
 }
 
 // ---------- Panes ----------
@@ -98,14 +99,9 @@ function paneInfo(layout: AdaptiveLayout, pane: Pane): PaneInfo {
       hasTabBar: true,
     };
   }
-  if (kind === 'sideBySide') {
-    return pane === 'first'
-      ? { pane, kind, pad: { left: edge.left, right: FOLD_PAD, top: insets.top, bottom: insets.bottom }, hasTop: true, hasTabBar: false }
-      : { pane, kind, pad: { left: FOLD_PAD, right: edge.right, top: insets.top, bottom: insets.bottom }, hasTop: true, hasTabBar: true };
-  }
   return pane === 'first'
-    ? { pane, kind, pad: { left: edge.left, right: edge.right, top: insets.top, bottom: FOLD_PAD }, hasTop: true, hasTabBar: false }
-    : { pane, kind, pad: { left: edge.left, right: edge.right, top: FOLD_PAD, bottom: insets.bottom }, hasTop: false, hasTabBar: true };
+    ? { pane, kind, pad: { left: edge.left, right: FOLD_PAD, top: insets.top, bottom: insets.bottom }, hasTop: true, hasTabBar: false }
+    : { pane, kind, pad: { left: FOLD_PAD, right: edge.right, top: insets.top, bottom: insets.bottom }, hasTop: true, hasTabBar: true };
 }
 
 /**
@@ -125,8 +121,8 @@ export function usePanePadding(): ViewStyle {
 }
 
 /**
- * Two panes that meet exactly at the fold: side by side on a wide display, top and bottom on a tall
- * one. On a compact window, only `compact` renders (the phone layout).
+ * Two panes side by side that meet exactly at the middle of the window (the fold, when it's held
+ * wide). On a compact window, only `compact` renders (the phone layout).
  */
 export function FoldPanes({
   layout,
@@ -142,12 +138,10 @@ export function FoldPanes({
   const firstInfo = useMemo(() => paneInfo(layout, 'first'), [layout]);
   const secondInfo = useMemo(() => paneInfo(layout, 'second'), [layout]);
   if (layout.kind === 'compact') return <>{compact}</>;
-  const wide = layout.kind === 'sideBySide';
-  // Half of the window, which fills the display: the fold line.
-  const firstSize = wide ? { width: layout.width / 2 } : { height: layout.height / 2 };
   return (
-    <View style={[styles.panes, { flexDirection: wide ? 'row' : 'column' }]}>
-      <View style={[styles.pane, firstSize]}>
+    <View style={styles.panes}>
+      {/* Half of the window, which fills the display: held wide, the fold line. */}
+      <View style={[styles.pane, { width: layout.width / 2 }]}>
         <PaneContext.Provider value={firstInfo}>{first}</PaneContext.Provider>
       </View>
       <View style={[styles.pane, styles.rest]}>
@@ -178,7 +172,7 @@ export function EmptyPanes({ layout, title, children }: { layout: AdaptiveLayout
 }
 
 const styles = StyleSheet.create({
-  panes: { flex: 1 },
+  panes: { flex: 1, flexDirection: 'row' },
   pane: { overflow: 'hidden' },
   rest: { flex: 1 },
 });

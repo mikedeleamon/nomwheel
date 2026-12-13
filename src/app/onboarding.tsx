@@ -8,7 +8,7 @@ import { Logo } from '@/components/Logo';
 import { Button, type IconName } from '@/components/ui';
 import { missingStarterSpots, STARTER_HOME_SPOTS, spotEmoji } from '@/domain/catalog';
 import { haptic } from '@/lib/haptics';
-import { FOLD_PAD, FoldPanes, useAdaptiveLayout, usePane, usePanePadding } from '@/lib/layout';
+import { FoldPanes, useAdaptiveLayout, usePane, usePanePadding } from '@/lib/layout';
 import { ADD_SPOT_ROUTE, placesAvailable } from '@/lib/places';
 import { useLocationStore } from '@/stores/locationStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -84,7 +84,7 @@ export default function Onboarding() {
             {step === 'welcome' ? <Logo size={Math.min(240, Math.min(layout.width, layout.height) / 2 - spacing.xxl * 2)} /> : <HeroIcon icon={STEP_ICONS[step]} big />}
           </View>
         }
-        second={column(layout.kind === 'sideBySide' ? insets.top + spacing.sm : FOLD_PAD, bottom)}
+        second={column(insets.top + spacing.sm, bottom)}
       />
     </View>
   );

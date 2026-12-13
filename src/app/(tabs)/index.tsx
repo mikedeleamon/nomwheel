@@ -26,7 +26,7 @@ import {
 } from '@/domain/filters';
 import { landingAngle, layoutSegments, pickWinner, planSpin, settleDegrees } from '@/domain/wheel';
 import { haptic } from '@/lib/haptics';
-import { FOLD_PAD, FoldPanes, useAdaptiveLayout, usePanePadding, WHEEL_MAX_EXPANDED } from '@/lib/layout';
+import { FoldPanes, useAdaptiveLayout, usePanePadding, WHEEL_MAX_EXPANDED } from '@/lib/layout';
 import { retryNearby, useNearbyExtras } from '@/lib/nearby';
 import { ADD_SPOT_ROUTE, isNearbyId, placesAvailable } from '@/lib/places';
 import { sfx } from '@/lib/sound';
@@ -617,29 +617,26 @@ export default function SpinScreen() {
     </>
   );
 
-  // Open: the wheel gets a whole pane. Wide (book): wheel and Spin on the left, setup on the right.
-  // Tall (tabletop): the wheel stands up top, Spin and the setup lie flat below the fold.
-  const wide = layout.kind === 'sideBySide';
+  // Open: the wheel and Spin get the left pane, the setup scrolls on the right.
   const wheelPane = (
     <WheelPane
       title={title}
       status={ready ? status : null}
       wheel={ready ? wheel : null}
       empty={<Logo size={180} />}
-      footer={wide && ready ? spinActions : null}
-      bottom={wide ? layout.insets.bottom + spacing.lg : FOLD_PAD}
+      footer={ready ? spinActions : null}
+      bottom={layout.insets.bottom + spacing.lg}
     />
   );
   const controlsPane = (
     <ControlsPane
-      top={wide ? layout.insets.top + spacing.lg : FOLD_PAD}
+      top={layout.insets.top + spacing.lg}
       bottom={tabClearance}
       scrollEnabled={!spinning}>
       {spots.length === 0 ? (
         <View style={styles.centerFill}>{hero(false)}</View>
       ) : (
         <>
-          {!wide && ready ? <View style={styles.tabletopSpin}>{spinActions}</View> : null}
           {setup}
           {ready ? sliceList : null}
         </>
@@ -737,7 +734,6 @@ const useStyles = makeStyles((c, t) => ({
   finalText: { color: c.primaryInk, fontWeight: '800', fontSize: 15 },
   wheelWrap: { alignItems: 'center', marginVertical: spacing.sm },
   wheelArea: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tabletopSpin: { marginBottom: spacing.sm },
   centerFill: { flex: 1, justifyContent: 'center' },
   hint: { fontSize: 13, color: c.textMuted, textAlign: 'center', marginTop: spacing.sm, ...plate(t) },
   hintStrong: { color: c.primaryInk, fontWeight: '700' },

@@ -9,7 +9,7 @@ import { ScreenArt } from '@/components/ThemeDecor';
 import { Button, Card, EmptyState, SectionTitle } from '@/components/ui';
 import { cuisineLabel, spotEmoji } from '@/domain/catalog';
 import { groupByDay, historyStats, type HistoryEntry } from '@/domain/history';
-import { EmptyPanes, FOLD_PAD, FoldPanes, useAdaptiveLayout, usePanePadding } from '@/lib/layout';
+import { EmptyPanes, FoldPanes, useAdaptiveLayout, usePanePadding } from '@/lib/layout';
 import { useHistoryStore } from '@/stores/historyStore';
 import { useSpotsStore } from '@/stores/spotsStore';
 import { display, makeStyles, outlined, plate, radius, spacing, useTheme } from '@/theme';
@@ -127,7 +127,7 @@ export default function HistoryScreen() {
   return (
     <View style={styles.root}>
       <ScreenArt />
-      {/* Open: stats on the left (or up top), the timeline on the right (or below the fold). */}
+      {/* Open: stats on the left, the timeline on the right. */}
       <FoldPanes
         layout={layout}
         compact={
@@ -139,12 +139,12 @@ export default function HistoryScreen() {
         first={
           <>
             {title}
-            <PaneScroll bottom={layout.kind === 'sideBySide' ? layout.insets.bottom + spacing.lg : FOLD_PAD}>
+            <PaneScroll bottom={layout.insets.bottom + spacing.lg}>
               {statsBlock(false)}
             </PaneScroll>
           </>
         }
-        second={timeline(<SectionTitle>Timeline</SectionTitle>, layout.kind === 'sideBySide' ? layout.insets.top + spacing.lg : FOLD_PAD)}
+        second={timeline(<SectionTitle>Timeline</SectionTitle>, layout.insets.top + spacing.lg)}
       />
     </View>
   );

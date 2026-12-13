@@ -39,7 +39,7 @@ const BAR_MAX = 520;
 
 /**
  * Where the bar sits across the screen. Folded or on a phone: full width, clear of the rail.
- * Open and tall: centered, below the fold. Open and wide: in the right pane, so it never crosses the fold.
+ * Open: in the right pane, so held wide it never crosses the fold.
  */
 function barSpan(layout: AdaptiveLayout): ViewStyle {
   const { kind, width, insets } = layout;
@@ -49,7 +49,6 @@ function barSpan(layout: AdaptiveLayout): ViewStyle {
     const start = width / 2 + FOLD_PAD;
     return { marginLeft: start, width: Math.min(BAR_MAX, width - start - right) };
   }
-  if (kind === 'stacked') return { alignSelf: 'center', width: Math.min(BAR_MAX, width - left - right) };
   return { marginLeft: left, marginRight: right };
 }
 

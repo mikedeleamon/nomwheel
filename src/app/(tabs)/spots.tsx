@@ -15,7 +15,7 @@ import { ADD_SPOT_ROUTE } from '@/lib/places';
 import { useSpotsStore } from '@/stores/spotsStore';
 import { spotDistance } from '@/domain/geo';
 import { useHere } from '@/stores/locationStore';
-import { EmptyPanes, FOLD_PAD, FoldPanes, useAdaptiveLayout, usePanePadding } from '@/lib/layout';
+import { EmptyPanes, FoldPanes, useAdaptiveLayout, usePanePadding } from '@/lib/layout';
 import { makeStyles, spacing } from '@/theme';
 
 type Sort = 'az' | 'picked' | 'recent' | 'near';
@@ -144,7 +144,7 @@ export default function SpotsScreen() {
           {empty}
         </EmptyPanes>
       ) : (
-        // Book (open, wide): search and filters stay put on the left, the list scrolls on the right.
+        // Open: search and filters stay put on the left, the list scrolls on the right.
         <FoldPanes
           layout={layout}
           compact={
@@ -159,7 +159,7 @@ export default function SpotsScreen() {
               <PaneBody>{controls}</PaneBody>
             </>
           }
-          second={layout.kind === 'sideBySide' ? list(null, layout.insets.top + spacing.lg) : list(null, FOLD_PAD)}
+          second={list(null, layout.insets.top + spacing.lg)}
         />
       )}
     </View>
