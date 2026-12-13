@@ -1,47 +1,73 @@
-import { Canvas, Circle, Path } from '@shopify/react-native-skia';
+import { PaintStyle, Skia } from '@shopify/react-native-skia';
 import { useMemo, type ReactNode } from 'react';
-import { FlatList, Image, Pressable, Text, View } from 'react-native';
+import { FlatList, Image, PixelRatio, Pressable, Text, View } from 'react-native';
 
 import Ionicons from '@/components/Icon';
 import { haptic } from '@/lib/haptics';
 import { makeStyles, plate, radius, resolveTheme, spacing, useTheme, type ThemeDef, type ThemeGroup, type ThemeId } from '@/theme';
-import { PACK_ART } from '@/theme/packArt';
+import { PACK_THUMB } from '@/theme/packArt';
 import type { PackThemeId } from '@/theme/packs';
 
 const WHEEL = 46;
 
-/** A tiny wheel in a theme's own colors. */
+/**
+ * A tiny wheel in a theme's own colors, drawn once off screen into a PNG and cached. Looks shows
+ * 49 of these at once: as images they cost next to nothing, where 49 live Skia canvases held up
+ * the push onto the screen by half a second and some never drew at all.
+ */
 export function MiniWheel({ def, scheme, size = WHEEL }: { def: ThemeDef; scheme: 'light' | 'dark'; size?: number }) {
+  const uri = useMemo(() => wheelImage(def, scheme, size), [def, scheme, size]);
+  return <Image source={{ uri, width: size, height: size }} style={{ width: size, height: size }} accessibilityIgnoresInvertColors />;
+}
+
+const wheels = new Map<string, string>();
+
+function wheelImage(def: ThemeDef, scheme: 'light' | 'dark', size: number): string {
+  const scale = PixelRatio.get();
+  const key = `${def.id}:${scheme}:${size}:${scale}`;
+  const hit = wheels.get(key);
+  if (hit) return hit;
+
   const c = scheme === 'dark' ? def.dark : def.light;
-  const WHEEL = size;
-  const slices = useMemo(() => {
-    // Night Market's dark slices barely show at this size: use its neon label colors instead.
-    const pal = c.logo && c.wheel.length < 3 ? c.logo : c.wheel;
-    const n = 6;
-    const r = WHEEL / 2 - 3;
-    const m = WHEEL / 2;
-    return Array.from({ length: n }, (_, i) => {
-      const a0 = (i / n) * Math.PI * 2 - Math.PI / 2;
-      const a1 = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2;
-      return {
-        d: `M${m} ${m} L${m + r * Math.cos(a0)} ${m + r * Math.sin(a0)} A${r} ${r} 0 0 1 ${m + r * Math.cos(a1)} ${m + r * Math.sin(a1)} Z`,
-        fill: pal[i % pal.length],
-      };
-    });
-  }, [c, WHEEL]);
-  return (
-    <Canvas style={{ width: WHEEL, height: WHEEL }}>
-      {slices.map((s) => (
-        <Path key={s.d} path={s.d} color={s.fill} />
-      ))}
-      {slices.map((s) => (
-        <Path key={`${s.d}-e`} path={s.d} color={c.sliceStroke} style="stroke" strokeWidth={def.shape.line > 0 ? 1.5 : 1} />
-      ))}
-      <Circle cx={WHEEL / 2} cy={WHEEL / 2} r={WHEEL / 2 - 3} color={c.rim} style="stroke" strokeWidth={def.shape.line > 0 ? 3 : 2} />
-      <Circle cx={WHEEL / 2} cy={WHEEL / 2} r={6} color={c.hub} />
-      <Circle cx={WHEEL / 2} cy={WHEEL / 2} r={6} color={c.rim} style="stroke" strokeWidth={1.5} />
-    </Canvas>
-  );
+  // Night Market's dark slices barely show at this size: use its neon label colors instead.
+  const pal = c.logo && c.wheel.length < 3 ? c.logo : c.wheel;
+  const px = Math.ceil(size * scale);
+  const surface = Skia.Surface.Make(px, px);
+  if (!surface) return '';
+  const canvas = surface.getCanvas();
+  canvas.scale(scale, scale);
+  const paint = (color: string, stroke?: number) => {
+    const p = Skia.Paint();
+    p.setAntiAlias(true);
+    p.setColor(Skia.Color(color));
+    if (stroke) {
+      p.setStyle(PaintStyle.Stroke);
+      p.setStrokeWidth(stroke);
+    }
+    return p;
+  };
+  const n = 6;
+  const m = size / 2;
+  const r = m - 3;
+  const bold = def.shape.line > 0;
+  const edge = paint(c.sliceStroke, bold ? 1.5 : 1);
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2 - Math.PI / 2;
+    const a1 = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2;
+    const path = Skia.Path.MakeFromSVGString(
+      `M${m} ${m} L${m + r * Math.cos(a0)} ${m + r * Math.sin(a0)} A${r} ${r} 0 0 1 ${m + r * Math.cos(a1)} ${m + r * Math.sin(a1)} Z`,
+    );
+    if (!path) continue;
+    canvas.drawPath(path, paint(pal[i % pal.length]));
+    canvas.drawPath(path, edge);
+  }
+  canvas.drawCircle(m, m, r, paint(c.rim, bold ? 3 : 2));
+  canvas.drawCircle(m, m, 6, paint(c.hub));
+  canvas.drawCircle(m, m, 6, paint(c.rim, 1.5));
+  surface.flush();
+  const uri = `data:image/png;base64,${surface.makeImageSnapshot().encodeToBase64()}`;
+  wheels.set(key, uri);
+  return uri;
 }
 
 /** How wide a look's card is on a shelf: about two and a bit fit on a phone, so the row reads as swipeable. */
@@ -67,7 +93,7 @@ export function ThemeCard({
   const { scheme } = useTheme();
   const c = resolveTheme(def, scheme).colors;
   const bold = def.shape.line > 0;
-  const art = def.decor === 'art' ? PACK_ART[def.id as PackThemeId][scheme] : null;
+  const art = def.decor === 'art' ? PACK_THUMB[def.id as PackThemeId][scheme] : null;
   return (
     <Pressable
       accessibilityRole="radio"
@@ -189,9 +215,12 @@ export function ThemeShelf({
         contentContainerStyle={[styles.row, { paddingLeft: inset.left, paddingRight: inset.right }]}
         ItemSeparatorComponent={Gap}
         initialNumToRender={3}
-        windowSize={3}
-        getItemLayout={(_, index) => ({ length: step, offset: inset.left + index * step, index })}
-        // Open with the look in use in view, with a sliver of the one before it showing.
+        windowSize={2}
+        maxToRenderPerBatch={2}
+        // Offsets leave out the left padding on purpose: scrolling to a card then lines it up with the
+        // header, the same place snapping puts it.
+        getItemLayout={(_, index) => ({ length: step, offset: index * step, index })}
+        // Open with the look in use in view.
         initialScrollIndex={at > 1 ? at : undefined}
         snapToInterval={step}
         snapToAlignment="start"

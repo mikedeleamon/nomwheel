@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Platform, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Ionicons from '@/components/Icon';
 import { openPurchaseSheet, PreviewBar, useEndPreviewOnLeave } from '@/components/PreviewBar';
@@ -94,6 +95,8 @@ export default function LooksScreen() {
   const e = useEntitlements();
   const look = useSettingsStore((s) => s.look);
   const previewing = usePurchaseStore((s) => s.preview?.look ?? null);
+  const browsing = usePurchaseStore((s) => s.preview?.mode === 'browse');
+  const insets = useSafeAreaInsets();
   const shown = previewing ?? ownedLook(look, e);
   const pick = (id: ThemeId) => {
     const purchases = usePurchaseStore.getState();
@@ -117,18 +120,16 @@ export default function LooksScreen() {
   return (
     <View style={styles.root}>
       <ScreenArt />
-      {/* Outside the list, so it shows whichever shelf the look you tapped is on. */}
-      <View style={styles.bar}>
-        <PreviewBar />
-      </View>
       <FlatList
         ref={list}
         data={THEME_GROUPS}
         keyExtractor={(g) => g.id}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
+        // Room at the end for the preview bar, so it never covers the last shelf.
+        contentContainerStyle={[styles.content, browsing && { paddingBottom: 300 }]}
         initialNumToRender={Math.max(3, start + 2)}
-        windowSize={5}
+        windowSize={3}
+        maxToRenderPerBatch={1}
         onScrollToIndexFailed={({ index, averageItemLength }) => {
           list.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
           setTimeout(() => list.current?.scrollToIndex({ index, viewPosition: 0.2, animated: false }), 50);
@@ -158,6 +159,11 @@ export default function LooksScreen() {
           </View>
         }
       />
+      {/* Floats over the list, so it shows on whichever shelf the look you tapped is on, and tapping
+          a look doesn't push the shelves around. */}
+      <View pointerEvents="box-none" style={[styles.bar, { bottom: insets.bottom }]}>
+        <PreviewBar />
+      </View>
     </View>
   );
 }
@@ -169,7 +175,7 @@ function ShelfGap() {
 const useStyles = makeStyles((c, t) => ({
   root: { flex: 1, backgroundColor: c.background },
   content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
-  bar: { paddingTop: spacing.sm },
+  bar: { position: 'absolute', left: 0, right: 0 },
   top: { marginBottom: spacing.lg },
   card: { gap: spacing.md },
   hint: { fontSize: 13, color: c.textMuted, lineHeight: 18 },
