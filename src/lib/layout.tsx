@@ -52,6 +52,14 @@ export function useAdaptiveLayout(): AdaptiveLayout {
 /** No iPhone screen is wider than 440pt. The Duo's outer display is 466pt and its inner one 669pt. */
 const PHONE_MAX = 450;
 
+/** Whether this display is too wide to be an ordinary phone's: the Duo, folded or open. */
+export function useFoldableDisplay() {
+  // Re-renders when the display changes (fold, unfold).
+  useWindowDimensions();
+  const screen = Dimensions.get('screen');
+  return Math.min(screen.width, screen.height) > PHONE_MAX;
+}
+
 /**
  * Phones stay upright, as before. The Duo is never locked, folded or open: a portrait lock held while
  * it's folded would keep the inner display upright after you unfold it, though you're holding it
@@ -59,10 +67,7 @@ const PHONE_MAX = 450;
  * preference; the layout copes either way.
  */
 export function useOrientationPolicy() {
-  // Re-renders when the display changes (fold, unfold).
-  useWindowDimensions();
-  const screen = Dimensions.get('screen');
-  const free = Math.min(screen.width, screen.height) > PHONE_MAX;
+  const free = useFoldableDisplay();
   useEffect(() => {
     const change = free
       ? ScreenOrientation.unlockAsync()
