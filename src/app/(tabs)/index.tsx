@@ -26,7 +26,13 @@ import {
 } from '@/domain/filters';
 import { landingAngle, layoutSegments, pickWinner, planSpin, settleDegrees } from '@/domain/wheel';
 import { haptic } from '@/lib/haptics';
-import { FoldPanes, useAdaptiveLayout, usePanePadding, WHEEL_MAX_EXPANDED } from '@/lib/layout';
+import {
+  FoldPanes,
+  useAdaptiveLayout,
+  useFoldableDisplay,
+  usePanePadding,
+  WHEEL_MAX_EXPANDED,
+} from '@/lib/layout';
 import { retryNearby, useNearbyExtras } from '@/lib/nearby';
 import { ADD_SPOT_ROUTE, isNearbyId, placesAvailable } from '@/lib/places';
 import { sfx } from '@/lib/sound';
@@ -58,6 +64,7 @@ export default function SpinScreen() {
   const tabClearance = useTabBarClearance();
   const { colors } = useTheme();
   const layout = useAdaptiveLayout();
+  const foldable = useFoldableDisplay();
   const reduceMotion = useReducedMotion();
   const spinLength = useSettingsStore((s) => s.spinLength);
   const surprise = useSettingsStore((s) => s.surprise);
@@ -314,8 +321,47 @@ export default function SpinScreen() {
     haptic.select();
     setSettings({ surprise: on });
   };
-  // The whole card toggles, not just the switch. VoiceOver skips it and reads the switch itself.
-  const surpriseRow = placesAvailable ? (
+  const surpriseRetry =
+    surprise && (nearbyStatus === 'noLocation' || nearbyStatus === 'error') ? (
+      <Pressable
+        onPress={locationBlocked ? () => Linking.openSettings() : retryNearby}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={locationBlocked ? 'Turn on location in Settings' : 'Try finding new places again'}>
+        <Ionicons name={locationBlocked ? 'settings-outline' : 'refresh'} size={20} color={colors.primaryInk} />
+      </Pressable>
+    ) : null;
+
+  // Other phones get a chip beside the summary: the card pushed Spin off the screen there.
+  const chipInk = surprise ? colors.primaryText : colors.text;
+  const surpriseChip =
+    placesAvailable && !foldable ? (
+      <Chip
+        label="Surprise me"
+        leading={
+          surprise && nearbyStatus === 'loading' ? (
+            <ActivityIndicator size="small" color={chipInk} />
+          ) : (
+            <Ionicons name={surprise ? 'sparkles' : 'sparkles-outline'} size={16} color={chipInk} />
+          )
+        }
+        selected={surprise}
+        toggle
+        disabled={spinning}
+        onPress={() => setSettings({ surprise: !surprise })}
+        accessibilityLabel="Surprise me: add new places nearby"
+      />
+    ) : null;
+  // On, but adding nothing: the chip can't say why, so a line under it does.
+  const surpriseProblem =
+    surprise &&
+    (!plan ||
+      nearbyStatus === 'noLocation' ||
+      nearbyStatus === 'error' ||
+      (nearbyStatus === 'ready' && !extras.length));
+
+  // Foldables have room for the whole card. It toggles anywhere; VoiceOver skips it and reads the switch.
+  const surpriseRow = placesAvailable && foldable ? (
     <Pressable
       accessible={false}
       disabled={spinning}
@@ -327,15 +373,7 @@ export default function SpinScreen() {
         <Text style={styles.surpriseNote}>{surpriseNote}</Text>
       </View>
       {surprise && nearbyStatus === 'loading' ? <ActivityIndicator color={colors.primaryInk} /> : null}
-      {surprise && (nearbyStatus === 'noLocation' || nearbyStatus === 'error') ? (
-        <Pressable
-          onPress={locationBlocked ? () => Linking.openSettings() : retryNearby}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={locationBlocked ? 'Turn on location in Settings' : 'Try finding new places again'}>
-          <Ionicons name={locationBlocked ? 'settings-outline' : 'refresh'} size={20} color={colors.primaryInk} />
-        </Pressable>
-      ) : null}
+      {surpriseRetry}
       <Switch
         value={surprise}
         disabled={spinning}
@@ -483,21 +521,14 @@ export default function SpinScreen() {
   const ready = spots.length > 0 && pool.length >= 2;
   const loadingNearby = pool.length < 2 && nearbyStatus === 'loading' && !!plan;
 
-  const status = (
+  // Only the final spin gets a line above the wheel.
+  const status = final ? (
     <View style={styles.status}>
-      {final ? (
-        <View style={styles.finalBanner} accessibilityRole="alert">
-          <Text style={styles.finalText}>🔒 Final spin. No take-backs.</Text>
-        </View>
-      ) : (
-        <Text style={styles.statusText}>
-          {segments.length} slices
-          {extras.length ? ` · ${extras.length} new nearby` : ''}
-          {rejected ? ` · ${rejected} ${rejected === 1 ? 'rejection' : 'rejections'}` : ''}
-        </Text>
-      )}
+      <View style={styles.finalBanner} accessibilityRole="alert">
+        <Text style={styles.finalText}>🔒 Final spin. No take-backs.</Text>
+      </View>
     </View>
-  );
+  ) : null;
 
   const wheel = (size: number) =>
     segments.length >= 2 ? (
@@ -556,24 +587,29 @@ export default function SpinScreen() {
     </View>
   );
 
+  const pickingPreset = shownMode === 'preset' && criteria.kind !== 'preset';
   const setup = (
     <>
       <ModeBar value={shownMode} onSelect={onMode} disabled={spinning} />
       {presetRow}
-      {shownMode === 'preset' && criteria.kind !== 'preset' ? (
-        <Text style={styles.summary}>Pick a preset to build the wheel.</Text>
-      ) : (
-        <View style={styles.summaryRow}>
-          <Text style={styles.summary} numberOfLines={2}>
-            {summary.text}
-          </Text>
-          {summary.action && !spinning ? (
-            <Pressable onPress={summary.action.onPress} hitSlop={10} accessibilityRole="button">
-              <Text style={styles.summaryAction}>{summary.action.label}</Text>
-            </Pressable>
-          ) : null}
+      <View style={styles.summaryRow}>
+        <Text style={styles.summary} numberOfLines={2}>
+          {pickingPreset ? 'Pick a preset to build the wheel.' : summary.text}
+        </Text>
+        {!pickingPreset && summary.action && !spinning ? (
+          <Pressable onPress={summary.action.onPress} hitSlop={10} accessibilityRole="button">
+            <Text style={styles.summaryAction}>{summary.action.label}</Text>
+          </Pressable>
+        ) : null}
+        {surpriseChip}
+      </View>
+      {/* With too few slices the card below already explains, so don't say it twice. */}
+      {surpriseChip && surpriseProblem && ready ? (
+        <View style={styles.surpriseAlert}>
+          <Text style={styles.surpriseAlertText}>{surpriseNote}</Text>
+          {surpriseRetry}
         </View>
-      )}
+      ) : null}
       {surpriseRow}
       {loadingNearby ? (
         <Card style={styles.tooFew}>
@@ -717,14 +753,21 @@ const useStyles = makeStyles((c, t) => ({
   cta: { marginTop: spacing.md, alignSelf: 'stretch' },
   ctaSmall: { alignSelf: 'stretch' },
   presetRow: { gap: spacing.sm, paddingTop: spacing.md },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  summary: { flex: 1, fontSize: 14, color: c.textMuted, fontWeight: '600', marginTop: spacing.md, ...overArt(t) },
-  summaryAction: { fontSize: 15, color: c.primaryInk, fontWeight: '800', marginTop: spacing.md, ...overArt(t) },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md },
+  summary: { flex: 1, fontSize: 14, color: c.textMuted, fontWeight: '600', ...overArt(t) },
+  summaryAction: { fontSize: 15, color: c.primaryInk, fontWeight: '800', ...overArt(t) },
+  surpriseAlert: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  surpriseAlertText: { flexShrink: 1, fontSize: 13, color: c.textMuted, ...plate(t) },
   tooFew: { gap: spacing.sm, marginTop: spacing.lg },
   tooFewTitle: { ...display(t, 20), color: c.text },
   tooFewBody: { fontSize: 15, color: c.textMuted, lineHeight: 21, marginBottom: spacing.sm },
   status: { alignItems: 'center', minHeight: 36, justifyContent: 'center', marginTop: spacing.sm },
-  statusText: { fontSize: 14, color: c.textMuted, fontWeight: '600', ...plate(t) },
   finalBanner: {
     backgroundColor: c.primarySoft,
     paddingHorizontal: spacing.lg,

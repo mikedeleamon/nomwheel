@@ -77,23 +77,41 @@ export function Chip({
   selected,
   onPress,
   emoji,
+  leading,
+  toggle,
+  disabled,
+  accessibilityLabel,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   emoji?: string;
+  /** A small icon or spinner before the label. */
+  leading?: ReactNode;
+  /** An on/off switch drawn as a chip, rather than one choice among several. */
+  toggle?: boolean;
+  disabled?: boolean;
+  accessibilityLabel?: string;
 }) {
   const styles = useStyles();
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      accessibilityLabel={label}
+      accessibilityRole={toggle ? 'switch' : 'button'}
+      accessibilityState={toggle ? { checked: selected, disabled } : { selected, disabled }}
+      accessibilityLabel={accessibilityLabel ?? label}
+      disabled={disabled}
       onPress={() => {
         haptic.select();
         onPress();
       }}
-      style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && { opacity: 0.8 }]}>
+      style={({ pressed }) => [
+        styles.chip,
+        !!leading && styles.chipWithLeading,
+        selected && styles.chipSelected,
+        pressed && { opacity: 0.8 },
+        disabled && { opacity: 0.6 },
+      ]}>
+      {leading ? <View style={styles.chipLeading}>{leading}</View> : null}
       <Text style={[styles.chipText, selected && styles.chipTextSelected]} maxFontSizeMultiplier={1.6}>
         {emoji ? `${emoji} ` : ''}
         {label}
@@ -235,6 +253,9 @@ const useStyles = makeStyles((c, t) => {
       backgroundColor: c.surface,
       ...outlined(t),
     },
+    chipWithLeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
+    // A fixed box, so swapping the icon for a spinner doesn't resize the chip.
+    chipLeading: { width: 16, height: 16, alignItems: 'center', justifyContent: 'center' },
     chipSelected: { backgroundColor: c.primary, ...(bold ? lifted(t, 0.6) : { borderColor: c.primary }) },
     chipText: { fontSize: 14, fontWeight: '600', color: c.text },
     chipTextSelected: { color: c.primaryText, fontWeight: '700' },
