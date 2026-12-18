@@ -261,8 +261,11 @@ const MODE_SHORT: Record<Mode, string> = {
 
 const DISTANCE_SHORT: Record<Distance, string> = { walk: 'Walkable', short: 'Short drive', any: 'Any distance' };
 
-/** One-line summary of the active filters, e.g. "Dine-in · $$–$$$ · Craving Thai". */
-export function answersSummary(a: QuestionnaireAnswers): string {
+/**
+ * One-line summary of the active filters, e.g. "Dine-in · $$–$$$ · Craving Thai". With `locationOff`,
+ * a distance answer reads "Location off", because without a position it rules nothing out.
+ */
+export function answersSummary(a: QuestionnaireAnswers, opts?: { locationOff?: boolean }): string {
   const parts: string[] = [];
   if (nonEmpty(a.modes)) parts.push(a.modes.map((m) => MODE_SHORT[m]).join('/'));
   if (nonEmpty(a.prices)) {
@@ -276,7 +279,7 @@ export function answersSummary(a: QuestionnaireAnswers): string {
   }
   if (nonEmpty(a.include)) parts.push(`Craving ${a.include.map(cuisineLabel).join(', ')}`);
   if (nonEmpty(a.exclude)) parts.push(`No ${a.exclude.map(cuisineLabel).join(', ')}`);
-  if (a.distance && a.distance !== 'any') parts.push(DISTANCE_SHORT[a.distance]);
+  if (a.distance && a.distance !== 'any') parts.push(opts?.locationOff ? 'Location off' : DISTANCE_SHORT[a.distance]);
   if (a.source === 'all') parts.push('All saved spots');
   if (a.source === 'nearby') parts.push('New places nearby');
   if (a.source === 'mix') parts.push('Favorites + new places');

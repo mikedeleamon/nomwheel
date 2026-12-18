@@ -1,9 +1,9 @@
 // Inputs for questionnaire answers. Shared by the questionnaire steps and the preset editor.
 import Ionicons from '@/components/Icon';
 import { useMemo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
-import { Chip, ChipRow } from '@/components/ui';
+import { Button, Chip, ChipRow } from '@/components/ui';
 import { CUISINES, cuisineLabel, priceLabel, PRICES, spotEmoji } from '@/domain/catalog';
 import {
   categoriesWithCounts,
@@ -14,6 +14,7 @@ import {
 } from '@/domain/filters';
 import { distanceLabel } from '@/domain/geo';
 import { placesAvailable } from '@/lib/places';
+import { useLocationOff, useLocationStore } from '@/stores/locationStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { Mode, Price } from '@/domain/types';
 import { haptic } from '@/lib/haptics';
@@ -69,20 +70,40 @@ export function BudgetField({ answers, onChange }: { answers: QuestionnaireAnswe
 
 /** How far? "Worth the trip" is the same as no answer. */
 export function DistanceField({ answers, onChange }: { answers: QuestionnaireAnswers; onChange: Patch }) {
+  const styles = useStyles();
   const units = useSettingsStore((s) => s.units);
+  const locationOff = useLocationOff();
+  const canAsk = useLocationStore((s) => s.canAsk);
+  const loading = useLocationStore((s) => s.loading);
+  const locate = useLocationStore((s) => s.locate);
   const value = answers.distance ?? 'any';
   return (
-    <ChipRow>
-      {DISTANCES.map((d) => (
-        <Chip
-          key={d}
-          label={distanceLabel(d, units)}
-          emoji={d === 'walk' ? '🚶' : d === 'short' ? '🚗' : '🗺️'}
-          selected={value === d}
-          onPress={() => onChange({ distance: d === 'any' ? undefined : d })}
-        />
-      ))}
-    </ChipRow>
+    <View style={{ gap: spacing.md }}>
+      <ChipRow>
+        {DISTANCES.map((d) => (
+          <Chip
+            key={d}
+            label={distanceLabel(d, units)}
+            emoji={d === 'walk' ? '🚶' : d === 'short' ? '🚗' : '🗺️'}
+            selected={value === d}
+            onPress={() => onChange({ distance: d === 'any' ? undefined : d })}
+          />
+        ))}
+      </ChipRow>
+      {/* Without a position nothing is "too far", so say so rather than let the answer look like it works. */}
+      {locationOff && value !== 'any' ? (
+        <View style={{ gap: spacing.sm }}>
+          <Text style={styles.hint}>Location is off, so this can’t rule any spot out yet.</Text>
+          <Button
+            title={canAsk ? (loading ? 'Waiting for permission…' : 'Allow location') : 'Open Settings'}
+            variant="secondary"
+            icon={canAsk ? 'navigate-outline' : 'settings-outline'}
+            disabled={loading}
+            onPress={() => (canAsk ? locate() : Linking.openSettings())}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 

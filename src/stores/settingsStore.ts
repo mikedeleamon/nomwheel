@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 
 import { defaultUnits, type Units } from '@/domain/geo';
 import type { UsualSpin } from '@/domain/launch';
+import { migrator } from '@/lib/migrate';
 import { persistStorage } from '@/lib/storage';
 import { DEFAULT_THEME, type ThemeId } from '@/theme/themes';
 
@@ -44,6 +45,6 @@ export const useSettingsStore = create<SettingsState>()(
       onboarded: false,
       set: (patch) => set(patch),
     }),
-    { name: 'nomwheel.settings', storage: persistStorage, version: 1 },
+    { name: 'nomwheel.settings', storage: persistStorage, version: 1, migrate: migrator() },
   ),
 );

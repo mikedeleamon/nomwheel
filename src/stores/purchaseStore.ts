@@ -7,6 +7,7 @@ import { persist } from 'zustand/middleware';
 
 import * as Store from '../../modules/nomwheel-store';
 import { ALL_PRODUCT_IDS, entitlementsOf, FALLBACK_PRICES, lookUnlocked, type Entitlements } from '@/domain/purchases';
+import { migrator } from '@/lib/migrate';
 import { persistStorage } from '@/lib/storage';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { DEFAULT_THEME, type ThemeId } from '@/theme/themes';
@@ -122,6 +123,7 @@ export const usePurchaseStore = create<PurchaseState>()(
       name: 'nomwheel.purchases',
       storage: persistStorage,
       version: 1,
+      migrate: migrator(),
       partialize: (s) => ({ owned: s.owned, simulated: s.simulated, tried: s.tried, nudged: s.nudged }),
     },
   ),

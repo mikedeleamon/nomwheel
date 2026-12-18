@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import type { HistoryEntry } from '@/domain/history';
+import { migrator } from '@/lib/migrate';
 import { persistStorage } from '@/lib/storage';
 
 interface HistoryState {
@@ -25,7 +26,7 @@ export const useHistoryStore = create<HistoryState>()(
       remove: (id) => set((s) => ({ entries: s.entries.filter((e) => e.id !== id) })),
       clear: () => set({ entries: [] }),
     }),
-    { name: 'nomwheel.history', storage: persistStorage, version: 1 },
+    { name: 'nomwheel.history', storage: persistStorage, version: 1, migrate: migrator() },
   ),
 );
 
