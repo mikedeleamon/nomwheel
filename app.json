@@ -132,7 +132,8 @@
       ],
       "./plugins/withAppIntents",
       "./plugins/withAlternateIcons",
-      "./plugins/withStoreKitConfig"
+      "./plugins/withStoreKitConfig",
+      "expo-asset"
     ],
     "scheme": "nomwheel",
     "experiments": {
