@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import type { LatLng } from '@/domain/geo';
+import { migrator } from '@/lib/migrate';
 import { persistStorage } from '@/lib/storage';
 
 export type LocationStatus = 'unknown' | 'undetermined' | 'granted' | 'denied';
@@ -87,6 +88,7 @@ export const useLocationStore = create<LocationState>()(
       name: 'nomwheel.location',
       storage: persistStorage,
       version: 1,
+      migrate: migrator(),
       partialize: (s) => ({ here: s.here, updatedAt: s.updatedAt }),
     },
   ),
@@ -94,3 +96,10 @@ export const useLocationStore = create<LocationState>()(
 
 /** Current position if location is allowed and known. */
 export const useHere = () => useLocationStore((s) => (s.status === 'denied' ? undefined : s.here));
+
+/** Location is off or not allowed yet, so a distance filter can't rule anything out. */
+export function useLocationOff(): boolean {
+  const here = useHere();
+  const status = useLocationStore((s) => s.status);
+  return !here && (status === 'denied' || status === 'undetermined');
+}

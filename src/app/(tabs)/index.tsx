@@ -36,7 +36,7 @@ import {
 import { retryNearby, useNearbyExtras } from '@/lib/nearby';
 import { ADD_SPOT_ROUTE, isNearbyId, placesAvailable } from '@/lib/places';
 import { sfx } from '@/lib/sound';
-import { useHere, useLocationStore } from '@/stores/locationStore';
+import { useHere, useLocationOff, useLocationStore } from '@/stores/locationStore';
 import { usePresetsStore } from '@/stores/presetsStore';
 import { usePurchaseStore } from '@/stores/purchaseStore';
 import { useSessionStore } from '@/stores/sessionStore';
@@ -70,6 +70,7 @@ export default function SpinScreen() {
   const surprise = useSettingsStore((s) => s.surprise);
   const setSettings = useSettingsStore((s) => s.set);
   const here = useHere();
+  const locationOff = useLocationOff();
   const locationStatus = useLocationStore((s) => s.status);
   const canAskLocation = useLocationStore((s) => s.canAsk);
 
@@ -274,7 +275,7 @@ export default function SpinScreen() {
         ? `${criteria.label}: `
         : '';
     return {
-      text: prefix + answersSummary(answers!),
+      text: prefix + answersSummary(answers!, { locationOff }),
       action: { label: 'Edit', onPress: () => guard(() => router.push('/questionnaire')) },
     };
   })();

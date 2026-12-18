@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 
 import { weightAfterAccept, weightAfterReject } from '@/domain/history';
 import { LEARNED_WEIGHT, type Spot, type SpotInput } from '@/domain/types';
+import { migrator } from '@/lib/migrate';
 import { persistStorage } from '@/lib/storage';
 
 interface SpotsState {
@@ -91,7 +92,7 @@ export const useSpotsStore = create<SpotsState>()(
         set((s) => ({ spots: s.spots.map((sp) => ({ ...sp, learnedWeight: LEARNED_WEIGHT.initial })) })),
       clearAll: () => set({ spots: [] }),
     }),
-    { name: 'nomwheel.spots', storage: persistStorage, version: 1 },
+    { name: 'nomwheel.spots', storage: persistStorage, version: 1, migrate: migrator() },
   ),
 );
 

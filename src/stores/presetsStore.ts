@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import { BUILT_IN_PRESETS, type Preset } from '@/domain/filters';
+import { migrator } from '@/lib/migrate';
 import { persistStorage } from '@/lib/storage';
 
 type PresetInput = Pick<Preset, 'name' | 'emoji' | 'answers'>;
@@ -33,7 +34,7 @@ export const usePresetsStore = create<PresetsState>()(
         if (original) set((s) => ({ presets: s.presets.map((p) => (p.id === id ? original : p)) }));
       },
     }),
-    { name: 'nomwheel.presets', storage: persistStorage, version: 1 },
+    { name: 'nomwheel.presets', storage: persistStorage, version: 1, migrate: migrator() },
   ),
 );
 
