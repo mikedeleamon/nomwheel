@@ -1,0 +1,23 @@
+{
+  "cli": {
+    "version": ">= 18.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "production": {
+      "distribution": "store",
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appleTeamId": "37L8H5D9PQ",
+        "sku": "nomwheel-ios",
+        "language": "en-US",
+        "companyName": "Ojo Studio, LLC",
+        "appName": "Nomwheel"
+      }
+    }
+  }
+}

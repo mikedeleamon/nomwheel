@@ -139,6 +139,12 @@
     "experiments": {
       "typedRoutes": true
     },
-    "description": "Spin a wheel to decide where to eat. Save your spots, filter by mood, budget and distance, and let the wheel pick."
+    "description": "Spin a wheel to decide where to eat. Save your spots, filter by mood, budget and distance, and let the wheel pick.",
+    "extra": {
+      "eas": {
+        "projectId": "e4b28f47-957a-48d2-bc9a-72d68926daac"
+      }
+    },
+    "owner": "mikeamon"
   }
 }
