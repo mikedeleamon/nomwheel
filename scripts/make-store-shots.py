@@ -30,7 +30,7 @@ SHOTS = [
     ("4-spots", ["All your spots,", "one wheel."], "Restaurants, cuisines and nights in", (255, 159, 243)),
     ("5-history", ["Remember what", "you picked."], "And what you passed on", (84, 160, 255)),
     ("6-widget", ["Spin from your", "Home Screen."], "One tap from the widget", (232, 222, 255)),
-    ("7-themes", ["Pick a look", "you love."], "Seven themes, matching app icons", (29, 209, 161)),
+    ("7-themes", ["Pick a look", "you love."], "49 looks, each with its own app icon", (29, 209, 161)),
 ]
 
 

@@ -16,6 +16,7 @@ import { widgetPresetOf } from '@/domain/launch';
 import { useAppIconOnLeave } from '@/lib/appIcon';
 import { haptic } from '@/lib/haptics';
 import { FOLD_PAD, FoldPanes, useAdaptiveLayout, usePanePadding } from '@/lib/layout';
+import { PRIVACY_URL, SUPPORT_URL } from '@/lib/links';
 import { placesAvailable } from '@/lib/places';
 import { useLocationStore } from '@/stores/locationStore';
 import { ownedLook, useEntitlements, usePurchaseStore } from '@/stores/purchaseStore';
@@ -25,7 +26,7 @@ import { useSettingsStore, type SpinLength, type ThemePreference } from '@/store
 import { useSpotsStore } from '@/stores/spotsStore';
 import { makeStyles, plate, spacing, THEME_GROUPS, THEMES, themeById, useTheme } from '@/theme';
 
-/** Settings › Theme: the look in use (or being tried on), opening the Looks screen with every look. */
+/** Settings › Look: the look in use (or being tried on), opening the Looks screen with every look. */
 function LookRow() {
   const styles = useStyles();
   const { colors, scheme } = useTheme();
@@ -38,7 +39,7 @@ function LookRow() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Theme: ${def.name}, ${group?.name ?? ''}`}
+      accessibilityLabel={`Look: ${def.name}, ${group?.name ?? ''}`}
       accessibilityHint="Opens every look"
       onPress={() => router.push('/looks')}
       style={({ pressed }) => pressed && { opacity: 0.85 }}>
@@ -101,7 +102,7 @@ export default function SettingsScreen() {
 
   const looks = (
     <>
-      <SectionTitle>Theme</SectionTitle>
+      <SectionTitle>Look</SectionTitle>
       <LookRow />
 
       <SectionTitle>Appearance</SectionTitle>
@@ -241,7 +242,6 @@ export default function SettingsScreen() {
               </ChipRow>
             </View>
             <Button title="Siri & widget tips" variant="secondary" icon="mic-outline" onPress={() => router.push('/siri')} />
-            <Button title="Show the intro again" variant="ghost" icon="sparkles-outline" onPress={() => router.push('/onboarding')} />
           </Card>
         </>
       ) : null}
@@ -303,6 +303,13 @@ export default function SettingsScreen() {
             ]);
           }}
         />
+      </Card>
+
+      <SectionTitle>About</SectionTitle>
+      <Card style={styles.card}>
+        <Button title="Show the intro again" variant="secondary" icon="sparkles-outline" onPress={() => router.push('/onboarding')} />
+        <Button title="Privacy policy" variant="secondary" icon="shield-checkmark-outline" onPress={() => Linking.openURL(PRIVACY_URL)} />
+        <Button title="Help and support" variant="secondary" icon="help-circle-outline" onPress={() => Linking.openURL(SUPPORT_URL)} />
       </Card>
 
       <Text style={styles.footer}>

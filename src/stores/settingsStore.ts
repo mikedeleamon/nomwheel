@@ -13,7 +13,7 @@ export type SpinLength = 'normal' | 'dramatic';
 interface SettingsState {
   /** Appearance: light, dark, or follow the phone. */
   theme: ThemePreference;
-  /** Which look (Settings › Theme). */
+  /** Which look (Settings › Look). */
   look: ThemeId;
   sound: boolean;
   haptics: boolean;
