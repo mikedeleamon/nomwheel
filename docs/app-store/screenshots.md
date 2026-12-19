@@ -33,7 +33,8 @@ Captions and background colors are set in that script. Run it again after re-cap
 | 4 | Spots tab | Spots tab | All your go-to spots, one wheel. |
 | 5 | History tab | History tab | See what you picked, and what you skipped. |
 | 6 | Home Screen widget | Long-press the app icon, pick the medium widget size, then drag the icon back from the App Library | Spin from your Home Screen. |
-| 7 | Settings, Theme picker | Settings tab | Pick a look you love. |
+| 7 | Looks screen | Settings tab, tap the Look row | Pick a look you love. |
 
 The current set is light mode in the Gumball theme (the default). Keep the whole set in one mode
-and one theme; shot 7 is the place to show the others.
+and one theme; shot 7 is the place to show the others. The seed leaves the app on the Gumball look, with the free
+looks and the pack shelves both visible on the Looks screen.

@@ -248,7 +248,7 @@ Widget (small, medium) · Siri intents → deep links into Spin
 ## 8. Open items
 - Consolidate questionnaire after real use (D11)
 - Manual name checks: App Store search, USPTO (tmsearch.uspto.gov), nomwheel.com / .app
-- Before submitting: register the App IDs + App Group under Ojo Studio's team (ids are set in app.json), host the privacy policy, fill the *[placeholder]* fields in `docs/app-store/`, test on a real iPhone (Siri voice, widget, signing)
+- Before submitting: register the App IDs + App Group under Ojo Studio's team (ids are set in app.json), test on a real iPhone (purchases, Siri voice, widget, signing). The privacy policy is hosted at ojoapp.io/nomwheel/privacy and the store listing fields are filled
 - Tune learning constants (0.9 / +0.05 / bounds) after a few weeks of use
 
 ## 9. Purchases (Dec 12 2026)

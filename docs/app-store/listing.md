@@ -76,6 +76,7 @@ First release. Spin responsibly.
 - Siri: say "Spin Nomwheel" or run the "Spin the wheel" action in Shortcuts. The app opens and spins.
 - Widget: add the Nomwheel widget (small or medium) from the Home Screen widget gallery.
 - "Order" opens DoorDash or Uber Eats search pages in Safari or their apps. Nomwheel has no partnership or ordering of its own.
+- Looks (themes) are optional one-time in-app purchases under Settings › Look. Nothing needed to decide dinner is locked.
 
 ## In-app purchases
 

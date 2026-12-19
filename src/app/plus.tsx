@@ -10,12 +10,12 @@ import { MiniWheel } from '@/components/ThemePicker';
 import { Button } from '@/components/ui';
 import { allPacksOffer, COMPLETE_ONE, COMPLETE_TWO, lookUnlocked, packOfLook, packProductId, packUnlocked, PLUS } from '@/domain/purchases';
 import { haptic } from '@/lib/haptics';
+import { PRIVACY_URL } from '@/lib/links';
 import { useDisplayPrice, useEntitlements, usePurchaseStore } from '@/stores/purchaseStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { display, lifted, makeStyles, outlined, radius, spacing, THEME_GROUPS, themeById, useTheme, type ThemeId } from '@/theme';
 import type { PackId } from '@/theme/packs';
 
-const PRIVACY_URL = 'https://ojoapp.io/nomwheel/privacy';
 const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 const allPacks = new Set([PLUS, COMPLETE_ONE, COMPLETE_TWO]);
 const PACK_GROUPS = THEME_GROUPS.filter((g) => g.id !== 'originals');

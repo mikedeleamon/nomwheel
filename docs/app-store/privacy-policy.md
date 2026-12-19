@@ -1,6 +1,6 @@
 # Nomwheel privacy policy
 
-*Last updated: December 12, 2026*
+*Last updated: December 18, 2026*
 
 Nomwheel is made by Ojo Studio, LLC ("we"). It is a decision app that runs on your iPhone. It does not have accounts, servers, ads, analytics or tracking.
 
