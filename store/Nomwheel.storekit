@@ -8,13 +8,13 @@
       "internalID": "70000001",
       "localizations": [
         {
-          "description": "All 7 theme packs, and every pack added later.",
-          "displayName": "Nomwheel Plus",
+          "description": "Every theme pack, now and later.",
+          "displayName": "All Looks",
           "locale": "en_US"
         }
       ],
       "productID": "nomwheel.plus",
-      "referenceName": "Nomwheel Plus",
+      "referenceName": "All Looks",
       "type": "NonConsumable"
     },
     {

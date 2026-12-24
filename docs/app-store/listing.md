@@ -84,9 +84,9 @@ All are **non-consumable** with **Family Sharing on**. Product ids must match `s
 `store/Nomwheel.storekit` mirrors them for local testing. Each needs a review screenshot of the purchase
 sheet or a pack in Settings. Keep names and descriptions generic: no series, characters or brands.
 
-| Product id | Reference name | Display name | Price (USD tier) | Description (55) |
+| Product id | Reference name | Display name | Price (USD tier) | Description (45) |
 |---|---|---|---|---|
-| nomwheel.plus | Nomwheel Plus | Nomwheel Plus | $2.99 | All 7 theme packs, and every pack added later. |
+| nomwheel.plus | All Looks | All Looks | $2.99 | Every theme pack, now and later. |
 | nomwheel.pack.fieldfriends | Field Friends pack | Field Friends | $0.99 | 6 looks with drawings and app icons. |
 | nomwheel.pack.highseas | High Seas pack | High Seas | $0.99 | 6 looks with drawings and app icons. |
 | nomwheel.pack.scrollshadow | Scroll & Shadow pack | Scroll & Shadow | $0.99 | 6 looks with drawings and app icons. |

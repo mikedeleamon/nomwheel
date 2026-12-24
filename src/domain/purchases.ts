@@ -1,13 +1,14 @@
 // What can be bought, and what owning it unlocks (docs/monetization/pricing-plan.html).
 // Every purchase is a one-time, non-consumable App Store product with Family Sharing on.
-// The originals are free; each pack's six looks are $0.99; Plus ($2.99) is every pack, now and later.
+// The originals are free; each pack's six looks are $0.99; All Looks ($2.99) is every theme pack, now and later.
 import { PACKS, type PackId } from '@/theme/packs';
 import { THEME_GROUPS, type ThemeId } from '@/theme/themes';
 
+/** All Looks. It was called Plus before launch; product ids can't be changed, so the id and this name stay. */
 export const PLUS = 'nomwheel.plus';
-/** Plus for someone who owns exactly one pack ($1.99). */
+/** All Looks for someone who owns exactly one pack ($1.99). */
 export const COMPLETE_ONE = 'nomwheel.complete.one';
-/** Plus for someone who owns two or more packs ($0.99). */
+/** All Looks for someone who owns two or more packs ($0.99). */
 export const COMPLETE_TWO = 'nomwheel.complete.two';
 
 export const packProductId = (pack: PackId) => `nomwheel.pack.${pack.toLowerCase()}`;
@@ -27,7 +28,7 @@ export interface Entitlements {
   packs: PackId[];
 }
 
-/** Owned product ids → what they unlock. Either "complete the set" product grants Plus. */
+/** Owned product ids → what they unlock. Either "complete the set" product grants All Looks. */
 export function entitlementsOf(owned: readonly string[]): Entitlements {
   const has = new Set(owned);
   return {
@@ -51,8 +52,8 @@ export function lookUnlocked(id: ThemeId, e: Entitlements): boolean {
 }
 
 /**
- * The all-packs offer this person should see: Plus, or the cheaper "complete the set" once they own
- * packs (Apple has no upgrade pricing, so each is its own product). Null once they have Plus.
+ * The all-packs offer this person should see: All Looks, or the cheaper "complete the set" once they own
+ * packs (Apple has no upgrade pricing, so each is its own product). Null once they have All Looks.
  */
 export function allPacksOffer(e: Entitlements): string | null {
   if (e.plus) return null;

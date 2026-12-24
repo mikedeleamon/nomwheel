@@ -55,7 +55,7 @@ function OfferCard() {
     <Card style={styles.card}>
       <Text style={styles.hint}>
         {e.plus
-          ? 'You have Nomwheel Plus: every pack, and every pack added later. Thank you!'
+          ? 'You have All Looks: all 7 packs, and every theme pack added later. Thank you!'
           : `${e.packs.length ? `You own ${e.packs.length} of 7 packs.` : '42 more looks in 7 packs, each with its own drawings and app icon.'} Tap a look to try it on. Pay once, and Family Sharing covers your partner too.`}
       </Text>
       {offer ? (
