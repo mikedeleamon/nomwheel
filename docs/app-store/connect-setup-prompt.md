@@ -128,7 +128,7 @@ Create these ten, all Non-Consumable. For each one:
 - Save. Each should end as "Ready to Submit". If one says "Missing Metadata", tell me what's missing.
 
 Product ID | Reference name | Display name | Price | Description
-nomwheel.plus | Nomwheel Plus | Nomwheel Plus | 2.99 | All 7 theme packs, and every pack added later.
+nomwheel.plus | All Looks | All Looks | 2.99 | Every theme pack, now and later.
 nomwheel.pack.fieldfriends | Field Friends pack | Field Friends | 0.99 | 6 looks with drawings and app icons.
 nomwheel.pack.highseas | High Seas pack | High Seas | 0.99 | 6 looks with drawings and app icons.
 nomwheel.pack.scrollshadow | Scroll & Shadow pack | Scroll & Shadow | 0.99 | 6 looks with drawings and app icons.

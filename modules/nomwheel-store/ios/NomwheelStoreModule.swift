@@ -1,7 +1,7 @@
 import ExpoModulesCore
 import StoreKit
 
-/// One-time purchases (theme packs, Plus) with StoreKit 2. Everything happens on the phone: Apple signs
+/// One-time purchases (theme packs, All Looks) with StoreKit 2. Everything happens on the phone: Apple signs
 /// each transaction and StoreKit verifies it here, so there's no server and no third-party SDK.
 public class NomwheelStoreModule: Module {
   private var updates: Task<Void, Never>?

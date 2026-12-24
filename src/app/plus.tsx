@@ -1,4 +1,4 @@
-// The purchase sheet: Plus (or "complete the set") first, then each pack. Opened from Settings, after a
+// The purchase sheet: All Looks (or "complete the set") first, then each pack. Opened from Settings, after a
 // preview spin, or from the one-time card after a few decisions. Never before or during a spin.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -20,7 +20,7 @@ const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stde
 const allPacks = new Set([PLUS, COMPLETE_ONE, COMPLETE_TWO]);
 const PACK_GROUPS = THEME_GROUPS.filter((g) => g.id !== 'originals');
 
-/** "Save 57%": Plus against buying every pack, from the store's own prices. */
+/** "Save 57%": All Looks against buying every pack, from the store's own prices. */
 function usePlusSaving(): string | null {
   const products = usePurchaseStore((s) => s.products);
   const plus = products[PLUS]?.price ?? 2.99;
@@ -97,7 +97,7 @@ export default function PurchaseSheet() {
             </Text>
             <Text style={styles.sub}>
               {e.plus
-                ? 'You have Plus: all 7 packs, and every pack added later.'
+                ? 'You have All Looks: all 7 packs, and every theme pack added later.'
                 : 'Pay once. Your partner gets it too with Family Sharing.'}
             </Text>
           </View>
@@ -109,13 +109,13 @@ export default function PurchaseSheet() {
         {offer ? (
           <View style={[styles.card, styles.plus]}>
             <View style={styles.cardTop}>
-              <Text style={styles.cardTitle}>{offer === PLUS ? 'Plus · all 7 packs' : 'Complete the set'}</Text>
+              <Text style={styles.cardTitle}>{offer === PLUS ? 'All Looks · 7 packs' : 'Complete the set'}</Text>
               {offer === PLUS && saving ? <Text style={styles.badge}>{saving}</Text> : null}
             </View>
             <Text style={styles.cardHint}>
               {offer === PLUS
-                ? '42 looks with drawings and app icons, plus every pack added later.'
-                : `You own ${e.packs.length} ${e.packs.length === 1 ? 'pack' : 'packs'}. Get the rest, and every pack added later.`}
+                ? '42 looks with drawings and app icons, and every theme pack added later.'
+                : `You own ${e.packs.length} ${e.packs.length === 1 ? 'pack' : 'packs'}. Get the rest, and every theme pack added later.`}
             </Text>
             <View style={styles.wheels}>
               {PACK_GROUPS.map((g) => (
@@ -125,7 +125,7 @@ export default function PurchaseSheet() {
               ))}
             </View>
             <Button
-              title={busy === offer ? 'One moment…' : `${offer === PLUS ? 'Get Plus' : 'Complete the set'} · ${offerPrice} once`}
+              title={busy === offer ? 'One moment…' : `${offer === PLUS ? 'Get All Looks' : 'Complete the set'} · ${offerPrice} once`}
               disabled={!canBuy || busy != null}
               onPress={() => buy(offer)}
             />

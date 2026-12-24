@@ -1,6 +1,6 @@
 # Nomwheel privacy policy
 
-*Last updated: December 18, 2026*
+*Last updated: December 23, 2026*
 
 Nomwheel is made by Ojo Studio, LLC ("we"). It is a decision app that runs on your iPhone. It does not have accounts, servers, ads, analytics or tracking.
 
@@ -18,7 +18,7 @@ Place searches and "new places nearby" are answered by Apple Maps. These request
 
 ## Purchases
 
-Extra theme packs and Nomwheel Plus are one-time purchases handled by Apple through the App Store. We don't receive your payment details, name or Apple Account. Your phone checks with Apple which looks you own; Nomwheel doesn't send purchase information anywhere else.
+Extra theme packs and All Looks (every theme pack) are one-time purchases handled by Apple through the App Store. We don't receive your payment details, name or Apple Account. Your phone checks with Apple which looks you own; Nomwheel doesn't send purchase information anywhere else.
 
 ## Links to other apps
 
